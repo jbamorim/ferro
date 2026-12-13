@@ -1,6 +1,8 @@
 // Ferro: cache offline. Mude VERSION ao publicar uma nova versão.
-const VERSION = 'ferro-v1';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const VERSION = 'ferro-v2';
+const CORE = ['./', './index.html', './firebase-config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+// Só estes hosts entram no cache. Firebase (login e banco) sempre vai direto para a rede.
+const CACHE_HOSTS = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -11,15 +13,20 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  const req = e.request;
+  const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET') return;
-  // Página: rede primeiro (pega atualizações), cache se estiver offline.
-  if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put('./index.html', c)); return r; })
-      .catch(() => caches.match('./index.html')));
+  const own = url.origin === self.location.origin;
+  if (!own && !CACHE_HOSTS.includes(url.hostname)) return;
+  if (own && url.pathname.includes('/__/')) return;
+  // Arquivos do app: rede primeiro (pega atualizações), cache se estiver offline.
+  if (own) {
+    e.respondWith(fetch(req).then(r => {
+      if (r.ok) { const c = r.clone(); caches.open(VERSION).then(x => x.put(req.mode === 'navigate' ? './index.html' : req, c)); }
+      return r;
+    }).catch(() => caches.match(req.mode === 'navigate' ? './index.html' : req, { ignoreSearch: true })));
     return;
   }
-  // Demais arquivos e fontes: cache primeiro, rede depois.
+  // SDK do Firebase e fontes: cache primeiro (as versões são fixas).
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
     if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); }
     return r;

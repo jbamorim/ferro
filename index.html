@@ -50,6 +50,7 @@ nav.bot button[aria-current=page]{color:var(--ac)}
 .btn.blue{background:var(--blue);color:#fff}
 .btn.ghost{background:transparent;border:1.5px solid var(--line)}
 .btn.wide{width:100%;margin-top:12px}
+.btn svg{width:20px;height:20px;flex:none}
 .btn.sm{min-height:44px;padding:6px 12px;font-size:14px}
 .btn:disabled{opacity:.45}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -205,6 +206,20 @@ svg.chart{width:100%;height:220px;display:block}
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));z-index:80;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;max-width:calc(100% - 32px);box-shadow:0 6px 20px #0004}
 #toast[hidden]{display:none}
 .note{font-size:13px;color:var(--mute);margin-top:8px}
+.chc{display:block;width:100%;text-align:left;border:0;color:inherit}
+.faces{display:flex;margin-top:10px}.faces .av{margin-right:-8px;border:2px solid var(--sf);width:34px;height:34px;font-size:12px}
+.av{width:40px;height:40px;border-radius:50%;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none}
+.ph{display:flex;gap:10px;align-items:center}.ph .info{flex:1}.ph small{display:block;font-size:13px}
+.post img,.ckimg{display:block;width:100%;max-height:520px;object-fit:cover;border-radius:14px;margin-top:10px}
+.cap{margin:8px 0 0}
+.like{margin-top:10px;border:1.5px solid var(--line);background:none;border-radius:99px;min-height:44px;padding:4px 14px;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--mute)}
+.like svg{width:20px;height:20px}.like.on{color:var(--ac);border-color:var(--ac);background:var(--acs)}
+.rk>div{display:flex;align-items:center;gap:10px;padding:10px 6px;border-top:1px solid var(--line)}.rk>div:first-child{border-top:0}
+.rk .info{flex:1}.rk .wh{margin-bottom:5px}.rk .wh b{white-space:nowrap}
+.rk .me{background:var(--acs);border-radius:12px}
+.pos{font:800 24px/1 var(--hd);min-width:26px;text-align:center;color:var(--mute)}
+.pos.p1{color:#d4a017}.pos.p2{color:#8f9aa6}.pos.p3{color:#b87333}
+.code{font-family:ui-monospace,monospace;letter-spacing:2px;text-transform:uppercase}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -221,7 +236,11 @@ svg.chart{width:100%;height:220px;display:block}
 <div id="sheet" hidden><button class="sbg" data-a="sheet-x" aria-label="Fechar"></button><div class="sbox" role="dialog" aria-modal="true" id="sbody"></div></div>
 <nav class="bot"><div class="in" id="nav"></div></nav>
 
-<script>
+<script type="module">
+import {FB_CONFIG} from './firebase-config.js';
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,updateProfile,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,setDoc,deleteDoc,getDoc,getDocs,updateDoc,onSnapshot,query,where,orderBy,limit,arrayUnion,arrayRemove} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -257,7 +276,8 @@ star:ic('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3
 drop:ic('<path d="M12 3s7 7.5 7 12a7 7 0 01-14 0c0-4.5 7-12 7-12z"/>',1),
 bolt:ic('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',1),
 medal:ic('<circle cx="12" cy="15" r="6"/><path d="M8 3h8l-2 6h-4z"/>',1),
-clock:ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')
+clock:ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+camera:ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')
 };
 
 const EX=[['supino-reto','Supino reto (barra)','Peito'],['supino-inclinado','Supino inclinado (halteres)','Peito'],['supino-declinado','Supino declinado','Peito'],['crucifixo','Crucifixo (halteres)','Peito'],['crossover','Crossover na polia','Peito'],['flexao','Flexão de braço','Peito'],['puxada-frente','Puxada frente (polia)','Costas'],['barra-fixa','Barra fixa','Costas'],['remada-curvada','Remada curvada (barra)','Costas'],['remada-baixa','Remada baixa (polia)','Costas'],['remada-unilateral','Remada unilateral (halter)','Costas'],['levantamento-terra','Levantamento terra','Costas'],['pulldown','Pulldown braço estendido','Costas'],['agachamento','Agachamento livre','Pernas'],['leg-press','Leg press 45°','Pernas'],['cadeira-extensora','Cadeira extensora','Pernas'],['mesa-flexora','Mesa flexora','Pernas'],['stiff','Stiff','Pernas'],['afundo','Afundo (halteres)','Pernas'],['hack','Agachamento hack','Pernas'],['bulgaro','Agachamento búlgaro','Pernas'],['panturrilha','Panturrilha em pé','Pernas'],['elevacao-pelvica','Elevação pélvica','Glúteos'],['abdutora','Cadeira abdutora','Glúteos'],['desenvolvimento','Desenvolvimento (halteres)','Ombros'],['desenvolvimento-militar','Desenvolvimento militar (barra)','Ombros'],['elevacao-lateral','Elevação lateral','Ombros'],['elevacao-frontal','Elevação frontal','Ombros'],['crucifixo-inverso','Crucifixo inverso','Ombros'],['face-pull','Face pull','Ombros'],['encolhimento','Encolhimento (halteres)','Ombros'],['rosca-direta','Rosca direta (barra)','Bíceps'],['rosca-alternada','Rosca alternada','Bíceps'],['rosca-martelo','Rosca martelo','Bíceps'],['rosca-scott','Rosca Scott','Bíceps'],['triceps-pulley','Tríceps pulley (corda)','Tríceps'],['triceps-testa','Tríceps testa','Tríceps'],['triceps-frances','Tríceps francês','Tríceps'],['mergulho','Mergulho (paralelas)','Tríceps'],['supino-fechado','Supino fechado','Tríceps'],['abdominal','Abdominal supra','Core'],['abdominal-polia','Abdominal na polia','Core'],['elevacao-pernas','Elevação de pernas','Core'],['prancha','Prancha (reps = segundos)','Core']].map(([id,n,m])=>({id,n,m}));
@@ -274,35 +294,32 @@ const TITLES=[[1,'Iniciante'],[3,'Frango determinado'],[6,'Rato de academia'],[1
 const need=L=>75*L*(L-1);
 const defProf=()=>({name:'',weekGoal:4,kcal:2500,p:160,c:290,f:75,water:3000,rest:90,routines:[],customEx:[],customFoods:[],weights:[]});
 
-const S={prof:defProf(),w:{},d:{},active:null,view:'home',tsub:'rot',day:dkey(),prog:null};
-let col=null,ready=false,cloud='local',finishedAt=0,cancelArm=false,delArm=null,actx=null;
-const pend={},chain={};
+const S={prof:defProf(),w:{},d:{},active:null,view:'home',tsub:'rot',day:dkey(),prog:null,user:null,chs:[],ch:null,chk:[],chTab:'rank',users:{},authMode:'in',ck:null};
+let finishedAt=0,cancelArm=false,delArm=null,actx=null,authReady=false;
+let fs=null,auth=null,unsubItems=null,unsubChs=null,unsubChk=null,pendingJoin=null,loaded=false;
+const actKey=()=>'ferro.active.'+(S.user?S.user.uid:'x');
 
 /* ---------- persistência ---------- */
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-function cacheLocal(){LS.set('ferro.data',{prof:S.prof,w:S.w,d:S.d})}
+function cacheLocal(){if(S.user)LS.set('ferro.data.'+S.user.uid,{prof:S.prof,w:S.w,d:S.d})}
 function applyLocal(id,data){
  if(id==='profile'){if(data)S.prof=Object.assign(defProf(),clone(data))}
  else if(id.startsWith('w-')){if(data)S.w[id]=clone(data);else delete S.w[id]}
  else if(id.startsWith('d-')){const k=id.slice(2);if(data)S.d[k]=clone(data);else delete S.d[k]}
 }
-function doWrite(id,data){
- const ref=col.doc(id);
- chain[id]=(chain[id]||Promise.resolve()).then(()=>data===null?ref.delete():ref.set(clone(data))).catch(e=>{
-  toast(e&&e.code==='quota_exceeded'?'Espaço na nuvem cheio: apague treinos antigos.':'Não deu para salvar na nuvem agora. Ficou salvo neste aparelho.');
- });
-}
 function put(id,data){
  if(id!=='active')cacheLocal();
- if(!col)return;
- if(!ready){pend[id]=data;return}
- doWrite(id,data);
+ if(!S.user||!fs)return;
+ // O Firestore guarda a escrita no aparelho e envia quando houver internet.
+ const ref=doc(fs,'users',S.user.uid,'items',id);
+ (data===null?deleteDoc(ref):setDoc(ref,clone(data))).catch(e=>{console.error(e);toast('Não deu para salvar na nuvem: '+(e.code||'erro'))});
+ if(id!=='active')syncPublic();
 }
 const saveProf=()=>put('profile',S.prof);
 const saveDay=k=>put('d-'+k,S.d[k]);
 let actT=null;
 function saveActive(now){
- LS.set('ferro.active',S.active);
+ LS.set(actKey(),S.active);
  clearTimeout(actT);
  const go=()=>put('active',S.active);
  if(now)go();else actT=setTimeout(go,1500);
@@ -396,10 +413,10 @@ function compute(){
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
 function openSheet(html){$('#sbody').innerHTML=html;$('#sheet').hidden=false}
-function closeSheet(){$('#sheet').hidden=true;$('#sbody').innerHTML='';S.pick=null;S.edit=null;S.food=null}
-const NAV=[['home','Início','home'],['treino','Treino','lift'],['dieta','Dieta','food'],['conq','Conquistas','trophy'],['perfil','Perfil','user']];
+function closeSheet(){$('#sheet').hidden=true;$('#sbody').innerHTML='';S.pick=null;S.edit=null;S.food=null;if(pendingJoin&&S.user&&loaded)setTimeout(()=>openJoin(pendingJoin),200)}
+const NAV=[['home','Início','home'],['treino','Treino','lift'],['dieta','Dieta','food'],['ch','Desafios','trophy'],['perfil','Perfil','user']];
 function drawNav(){
- const v=S.view==='live'?'treino':S.view;
+ const v=S.view==='live'?'treino':S.view==='conq'?'perfil':S.view;
  $('#nav').innerHTML=NAV.map(([id,n,i])=>`<button data-a="go" data-v="${id}" ${v===id?'aria-current="page"':''}>${I[i]}${n}</button>`).join('');
 }
 function drawHead(C){
@@ -409,10 +426,12 @@ function drawHead(C){
 function ring(pct,size,stroke,col,bg){const r=(size-stroke)/2,cf=2*Math.PI*r;return`<svg viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${bg}" stroke-width="${stroke}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${cf}" stroke-dashoffset="${cf*(1-Math.max(0,Math.min(1,pct)))}"/></svg>`}
 
 function render(){
+ const m=$('#main'),out=!S.user;
+ $('nav.bot').style.display=out?'none':'';$('#lvchip').style.visibility=out?'hidden':'';
+ if(out){m.innerHTML=authReady||!FB_CONFIG||!FB_CONFIG.apiKey?loginHTML():'<p class="empty">Carregando…</p>';return}
  const C=compute();drawHead(C);drawNav();
- const m=$('#main');
  if(S.view==='live'&&S.active){m.innerHTML=liveHTML();tick();}
- else{if(S.view==='live')S.view='treino';m.innerHTML=({home:homeHTML,treino:treinoHTML,dieta:dietaHTML,conq:conqHTML,perfil:perfilHTML})[S.view](C);}
+ else{if(S.view==='live')S.view='treino';m.innerHTML=({home:homeHTML,treino:treinoHTML,dieta:dietaHTML,conq:conqHTML,perfil:perfilHTML,ch:chHTML})[S.view](C);}
  for(const s of ['#pchart','#wchart'])if($(s))chartRO.observe($(s));
 }
 
@@ -439,6 +458,8 @@ function homeHTML(C){
   ${S.active?`<button class="btn pri" data-a="go" data-v="live">${I.lift}Voltar ao treino em andamento</button>`:`<button class="btn pri" data-a="start-empty">${I.lift}Começar treino</button>`}
   <button class="btn blue" data-a="go" data-v="dieta">${I.food}Registrar refeição</button>
  </div>
+ ${S.chs.length?`<h2>Seus desafios</h2>${S.chs.filter(c=>c.end>=dkey()).slice(0,3).map(c=>`<div class="card rt"><div class="info"><h3>${esc(c.name)}</h3><p>${chStatus(c)} · ${(c.members||[]).length} participantes</p></div>${isActive(c)?`<button class="btn pri sm" data-a="ck-open" data-id="${esc(c.id)}">Check-in</button>`:''}<button class="btn sm" data-a="ch-open" data-id="${esc(c.id)}">Ver</button></div>`).join('')}`:''}
+ <button class="btn ghost wide" data-a="go" data-v="conq">${I.trophy}Ver conquistas e títulos</button>
  <h2>Missões da semana</h2>
  <div class="card mis">${C.mis.map(m=>{const got=m.v>=m.g;return`<div><div class="t ${got?'got':''}">${got?'✓ ':''}${m.t}<span>${m.kg?fmt(m.v)+' kg':m.v+'/'+m.g} · 75 XP</span></div><div class="bar ${got?'ok':''}"><i style="width:${Math.min(100,m.v/m.g*100)}%"></i></div></div>`}).join('')}</div>
  <h2>Check-ins</h2>
@@ -543,7 +564,7 @@ function finishWorkout(){
  const id='w-'+a.start;
  S.w[id]={name:a.name||'Treino',start:a.start,end:Date.now(),ex,vol:Math.round(v),prs:prList.length,xp};
  put(id,S.w[id]);
- S.active=null;finishedAt=Date.now();LS.set('ferro.active',null);clearTimeout(actT);put('active',null);stopRest();
+ S.active=null;finishedAt=Date.now();LS.set(actKey(),null);clearTimeout(actT);put('active',null);stopRest();
  const after=compute();
  const newB=after.badges.filter(b=>b.got&&!before.badges.find(x=>x.id===b.id).got);
  S.view='home';render();window.scrollTo(0,0);
@@ -553,7 +574,7 @@ function finishWorkout(){
   <div class="stats" style="font-size:16px"><span><b>${dur(S.w[id].end-a.start)}</b></span><span><b>${fmt(v)}</b> kg de volume</span><span><b>${n}</b> séries</span></div>
   ${prList.length?`<h3 style="margin-top:18px">Recordes pessoais</h3>${prList.map(p=>`<div class="it"><div class="info"><div>${esc(p.n)}</div></div><span class="pr">${p.v.toFixed(1).replace('.',',')} kg 1RM</span></div>`).join('')}`:''}
   ${newB.length?`<h3 style="margin-top:18px">Conquistas desbloqueadas</h3>${newB.map(b=>`<div class="it"><div class="info"><div>${b.n}</div><small>${b.d}</small></div><span class="k">+50 XP</span></div>`).join('')}`:''}
-  <button class="btn pri wide" data-a="sheet-x">Show!</button>`);
+  ${S.chs.some(isActive)?`<button class="btn pri wide" data-a="ck-from-w" data-id="${id}">${I.camera}Fazer check-in nos desafios</button><button class="btn ghost wide" data-a="sheet-x">Agora não</button>`:`<button class="btn pri wide" data-a="sheet-x">Show!</button>`}`);
 }
 
 /* descanso */
@@ -651,7 +672,9 @@ function perfilHTML(){
  const P=S.prof,ws=P.weights||[];
  const fld=(id,l,v,u)=>`<div><label class="l" for="pf-${id}">${l}</label><input class="f" id="pf-${id}" data-p="${id}" inputmode="decimal" value="${v}"${u?` aria-describedby="u-${id}"`:''}></div>`;
  return`<h2>Perfil</h2>
- <div class="card"><span class="pill ${cloud==='cloud'?'on':''}"><i></i>${'Salvo neste aparelho (funciona offline). Faça backup de vez em quando.'}</span>
+ <button class="btn ghost wide" data-a="go" data-v="conq">${I.trophy}Ver conquistas e títulos</button>
+ <div class="card"><div class="wh"><span class="pill on"><i></i>Conectado: ${esc(S.user.email||S.user.name)}</span><button class="btn ghost sm" data-a="logout">${delArm==='logout'?'Confirmar saída':'Sair da conta'}</button></div>
+  <p class="note">Seus treinos e sua dieta são só seus: amigos veem apenas seu nome, seu nível e os check-ins que você posta nos desafios. Funciona sem internet e sincroniza quando voltar.</p>
   <label class="l" for="pf-name">Seu nome</label><input class="f" id="pf-name" data-p="name" value="${esc(P.name)}">
   <div class="grid2">${fld('weekGoal','Meta de treinos por semana',P.weekGoal)}${fld('rest','Descanso padrão (segundos)',P.rest)}</div></div>
  <h2>Metas de dieta</h2>
@@ -676,7 +699,7 @@ function perfilHTML(){
 
 /* ---------- eventos ---------- */
 const A={
- go:b=>{S.view=b.dataset.v;cancelArm=false;render();window.scrollTo(0,0)},
+ go:b=>{S.view=b.dataset.v;cancelArm=false;delArm=null;if(S.view==='ch'){S.ch=null;if(unsubChk){unsubChk();unsubChk=null}}render();window.scrollTo(0,0)},
  tsub:b=>{S.tsub=b.dataset.v;render()},
  'sheet-x':()=>closeSheet(),
  'start-empty':()=>startWorkout('Treino '+dateLbl(dkey()).toLowerCase(),[]),
@@ -708,7 +731,7 @@ const A={
    s.done=true;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}startRest(S.prof.rest||90)}
   else s.done=false;
   saveActive();render()},
- 'lv-cancel':()=>{if(!cancelArm){cancelArm=true;render();return}cancelArm=false;S.active=null;finishedAt=Date.now();LS.set('ferro.active',null);clearTimeout(actT);put('active',null);stopRest();S.view='treino';render()},
+ 'lv-cancel':()=>{if(!cancelArm){cancelArm=true;render();return}cancelArm=false;S.active=null;finishedAt=Date.now();LS.set(actKey(),null);clearTimeout(actT);put('active',null);stopRest();S.view='treino';render()},
  'lv-finish':()=>finishWorkout(),
  'rest-m':()=>{if(rest){rest.end-=15000;drawRest()}},
  'rest-p':()=>{if(rest){rest.end+=15000;rest.tot+=15;drawRest()}},
@@ -756,46 +779,261 @@ document.addEventListener('change',ev=>{
 });
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 
-/* ---------- nuvem ---------- */
-async function connect(){
- const cl=window.claude;if(!cl||!cl.use)return;
- cloud='wait';
- const [db,user]=await Promise.all([cl.use('db'),cl.use('user')]);
- const uid=user?await user.id():null;
- if(!db||!uid){cloud='local';if(S.view==='perfil')render();return}
- col=db.collection('data/users/'+uid);
- const timer=setTimeout(()=>{if(!ready){toast('Sem conexão com a nuvem ainda. Seus registros ficam salvos aqui e sobem quando conectar.')}},10000);
- col.onSnapshot(snap=>{
-  if(snap.metadata.fromCache&&snap.empty)return;
+/* ---------- login e nuvem (Firebase) ---------- */
+const typing=()=>{const ae=document.activeElement;return !!(ae&&ae.matches&&ae.matches('input,textarea,select')&&!$('#sheet').contains(ae))};
+const AUTH_ERR={'auth/invalid-credential':'E-mail ou senha incorretos.','auth/wrong-password':'E-mail ou senha incorretos.','auth/user-not-found':'Não existe conta com esse e-mail.','auth/invalid-email':'E-mail inválido.','auth/email-already-in-use':'Já existe uma conta com esse e-mail. Toque em "Já tenho conta".','auth/weak-password':'A senha precisa ter pelo menos 6 caracteres.','auth/popup-closed-by-user':'Login com Google cancelado.','auth/popup-blocked':'O navegador bloqueou a janela do Google. Tente entrar com e-mail.','auth/unauthorized-domain':'Este endereço ainda não foi autorizado no Firebase (Authentication > Domínios autorizados).','auth/network-request-failed':'Sem internet. O primeiro login precisa de conexão.','auth/too-many-requests':'Muitas tentativas. Espere um pouco e tente de novo.','auth/operation-not-allowed':'Esse tipo de login não está ativado no Firebase.'};
+const authMsg=e=>{const m=$('#au-msg');if(m)m.textContent=AUTH_ERR[e&&e.code]||('Não deu certo: '+((e&&e.code)||e));};
+function loginHTML(){
+ const up=S.authMode==='up';
+ if(!FB_CONFIG||!FB_CONFIG.apiKey)return`<section class="hero" style="display:block"><h1>Quase pronto</h1><p>Falta conectar o app a um projeto Firebase: preencha o arquivo firebase-config.js.</p></section>`;
+ return`<section class="hero" style="display:block"><h1>Treine junto com a galera</h1><p>Entre para guardar seus treinos e sua dieta na sua conta e disputar desafios com os amigos.</p></section>
+ <div class="card">
+  <button class="btn wide" style="margin-top:0;background:var(--bg);border:1.5px solid var(--line)" data-a="google"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h5.9a5 5 0 01-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0012 23z"/><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 010-4.3V7.1H2.1a11 11 0 000 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2A11 11 0 002.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>Entrar com Google</button>
+  <p class="note" style="text-align:center">ou com e-mail e senha</p>
+  <form id="auth-f" novalidate>
+  ${up?`<label class="l" for="au-n">Seu nome</label><input class="f" id="au-n" autocomplete="name">`:''}
+  <label class="l" for="au-e">E-mail</label><input class="f" id="au-e" type="email" autocomplete="email" inputmode="email">
+  <label class="l" for="au-p">Senha</label><input class="f" id="au-p" type="password" autocomplete="${up?'new-password':'current-password'}">
+  <button class="btn pri wide" type="submit">${up?'Criar conta':'Entrar'}</button></form>
+  <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-a="auth-mode">${up?'Já tenho conta':'Criar conta nova'}</button>${up?'':'<button class="btn ghost sm" data-a="reset">Esqueci a senha</button>'}</div>
+  <p class="note" id="au-msg" role="alert"></p></div>`;
+}
+document.addEventListener('submit',async ev=>{
+ if(ev.target.id!=='auth-f')return;ev.preventDefault();
+ const e=$('#au-e').value.trim(),p=$('#au-p').value,up=S.authMode==='up';
+ if(!e||!p){authMsg({code:'Preencha e-mail e senha.'});return}
+ $('#au-msg').textContent='Aguarde…';
+ try{
+  if(up){const n=$('#au-n').value.trim();const cr=await createUserWithEmailAndPassword(auth,e,p);if(n){await updateProfile(cr.user,{displayName:n});if(S.user){S.user.name=n;if(!S.prof.name){S.prof.name=n;saveProf()}}}}
+  else await signInWithEmailAndPassword(auth,e,p);
+ }catch(err){authMsg(err)}
+});
+
+/* nomes e níveis públicos dos usuários */
+let pubSent='';
+function myName(){return S.prof.name||S.user.name||(S.user.email||'').split('@')[0]||'Atleta'}
+function syncPublic(){
+ if(!S.user||!fs||!loaded)return;
+ const C=compute(),pub={name:myName().slice(0,40),lv:C.L,title:C.title};
+ S.users[S.user.uid]=pub;
+ const k=JSON.stringify(pub);if(k===pubSent)return;pubSent=k;
+ setDoc(doc(fs,'users',S.user.uid),pub).catch(()=>{pubSent=''});
+}
+const uLoad={};
+function loadUsers(ids){
+ const miss=[...new Set(ids)].filter(id=>!S.users[id]&&!uLoad[id]);if(!miss.length)return;
+ Promise.all(miss.map(id=>{uLoad[id]=1;return getDoc(doc(fs,'users',id)).then(s=>{if(s.exists())S.users[id]=s.data()}).catch(()=>{}).finally(()=>{delete uLoad[id]})})).then(()=>{if(S.view==='ch'&&!typing()&&$('#sheet').hidden)render()});
+}
+const uName=id=>String((S.users[id]&&S.users[id].name)||'Atleta');
+const AVC=['#ff4d2e','#2257d6','#178048','#9b3fd1','#c77700','#0f8a8a','#d13f7a'];
+const avatar=id=>{let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))|0;const n=uName(id).trim().split(/\s+/);return`<span class="av" style="background:${AVC[Math.abs(h)%AVC.length]}">${esc(((n[0]||'?')[0]+((n[1]||'')[0]||'')).toUpperCase())}</span>`};
+
+function stopAll(){for(const u of [unsubItems,unsubChs,unsubChk])if(u)u();unsubItems=unsubChs=unsubChk=null;S.chs=[];S.ch=null;S.chk=[];loaded=false;pubSent=''}
+function listen(){
+ const uid=S.user.uid;
+ unsubItems=onSnapshot(collection(fs,'users',uid,'items'),{includeMetadataChanges:true},snap=>{
+  if(snap.metadata.fromCache&&snap.empty&&!loaded)return;
   const w={},d={};let prof=null,act=null;
-  for(const doc of snap.docs){const x=doc.data(),id=doc.id;if(id==='profile')prof=x;else if(id==='active')act=x;else if(id.startsWith('w-'))w[id]=clone(x);else if(id.startsWith('d-'))d[id.slice(2)]=clone(x)}
-  S.w=w;S.d=d;S.prof=Object.assign(defProf(),prof?clone(prof):{});
-  if(!snap.metadata.fromCache&&!ready){ready=true;cloud='cloud';clearTimeout(timer);for(const id in pend){applyLocal(id,pend[id]);doWrite(id,pend[id]);delete pend[id]}}
-  else for(const id in pend)applyLocal(id,pend[id]);
-  if(act&&act.start&&!S.active&&Date.now()-finishedAt>20000){S.active=clone(act);LS.set('ferro.active',S.active)}
+  snap.forEach(ds=>{const x=ds.data(),id=ds.id;if(id==='profile')prof=x;else if(id==='active')act=x;else if(id.startsWith('w-'))w[id]=x;else if(id.startsWith('d-'))d[id.slice(2)]=x});
+  S.w=w;S.d=d;S.prof=Object.assign(defProf(),prof||{});
+  if(!S.prof.name&&S.user.name)S.prof.name=S.user.name;
+  if(act&&act.start&&!S.active&&Date.now()-finishedAt>20000){S.active=act;LS.set(actKey(),S.active)}
+  if(!snap.metadata.fromCache&&!loaded){loaded=true;checkMigration(snap.empty);syncPublic();if(pendingJoin&&$('#sheet').hidden)openJoin(pendingJoin)}
   cacheLocal();
-  const ae=document.activeElement;
-  const typing=ae&&ae.matches&&ae.matches('input,textarea,select')&&!$('#sheet').contains(ae);
-  if(S.view==='live'||typing){drawHead(compute());return}
+  if(S.view==='live'||typing()||!$('#sheet').hidden){drawHead(compute());return}
   render();
- },e=>{clearTimeout(timer);cloud='local';col=null;toast('Nuvem indisponível. Salvando só neste aparelho.');render()});
+ },e=>{console.error(e);toast('Não foi possível ler seus dados da nuvem.')});
+ unsubChs=onSnapshot(query(collection(fs,'challenges'),where('members','array-contains',uid)),snap=>{
+  S.chs=snap.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(b.created||0)-(a.created||0));
+  loadUsers(S.chs.flatMap(c=>c.members||[]));
+  if((S.view==='ch'||S.view==='home')&&!typing()&&$('#sheet').hidden)render();
+ },e=>console.error(e));
+}
+function checkMigration(empty){
+ const old=LS.get('ferro.data');if(!empty||!old)return;
+ const nw=Object.keys(old.w||{}).length,nd=Object.keys(old.d||{}).length;if(!nw&&!nd)return;
+ openSheet(`<div class="shead"><h2>Dados deste aparelho</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
+ <p>Encontrei ${nw} treino${nw===1?'':'s'} e ${nd} dia${nd===1?'':'s'} de dieta salvos neste aparelho, da versão sem login. Quer levar tudo para a sua conta?</p>
+ <div class="row"><button class="btn ghost" data-a="sheet-x">Agora não</button><button class="btn pri" data-a="mig-yes">Levar para minha conta</button></div>`);
 }
 
-function start(hot){
- const c=LS.get('ferro.data');
- if(c){S.prof=Object.assign(defProf(),c.prof||{});S.w=c.w||{};S.d=c.d||{}}
- S.active=(hot&&hot.active)||LS.get('ferro.active');
- if(hot&&hot.view)S.view=hot.view;
- if(S.active&&S.view==='home')S.view='live';
- render();
- connect().catch(()=>{cloud='local'});
+/* ---------- desafios ---------- */
+const SCORE={dias:['Dias ativos','dias','dia'],checkins:['Check-ins','check-ins','check-in'],min:['Minutos de treino','min','min']};
+const today=()=>dkey();
+const isActive=c=>today()>=c.start&&today()<=c.end;
+const dShort=k=>{const d=parseD(k);return d.getDate()+'/'+pad(d.getMonth()+1)};
+function chStatus(c){const t=today();if(t<c.start){const n=Math.round((parseD(c.start)-parseD(t))/864e5);return`Começa em ${n} dia${n===1?'':'s'}`}if(t>c.end)return'Encerrado';const n=Math.round((parseD(c.end)-parseD(t))/864e5);return n?`Faltam ${n} dia${n===1?'':'s'}`:'Último dia'}
+function ranking(c){
+ const m={};for(const u of c.members||[])m[u]={uid:u,days:new Set(),n:0,min:0};
+ for(const k of S.chk){if(k.date<c.start||k.date>c.end)continue;const r=m[k.uid];if(!r)continue;r.days.add(k.date);r.n++;r.min+=num(k.dur)}
+ return Object.values(m).map(r=>({...r,pts:c.scoring==='checkins'?r.n:c.scoring==='min'?Math.round(r.min):r.days.size})).sort((a,b)=>b.pts-a.pts||uName(a.uid).localeCompare(uName(b.uid)));
+}
+function openChallenge(cid){
+ S.ch=cid;S.view='ch';S.chTab='rank';S.chk=[];
+ if(unsubChk)unsubChk();
+ unsubChk=onSnapshot(query(collection(fs,'challenges',cid,'checkins'),orderBy('ts','desc'),limit(400)),snap=>{
+  S.chk=snap.docs.map(x=>({id:x.id,...x.data()}));loadUsers(S.chk.map(k=>k.uid));
+  if(S.view==='ch'&&S.ch===cid&&!typing()&&$('#sheet').hidden)render();
+ },e=>{console.error(e);toast('Não foi possível carregar o desafio.')});
+ render();window.scrollTo(0,0);
+}
+function chHTML(){
+ const c=S.ch&&S.chs.find(x=>x.id===S.ch);
+ if(!c){
+  if(S.ch)return`<button class="btn ghost sm" style="margin-top:14px" data-a="go" data-v="ch">${I.left}Desafios</button><p class="empty">Carregando desafio…</p>`;
+  return`<h2>Desafios</h2>
+  <div class="row"><button class="btn pri" data-a="ch-new">${I.plus}Criar desafio</button><button class="btn" data-a="ch-join-open">Entrar com código</button></div>
+  ${S.chs.length?S.chs.map(c=>`<button class="card chc" data-a="ch-open" data-id="${esc(c.id)}"><div class="wh"><h3>${esc(c.name)}</h3><span class="pill ${isActive(c)?'on':''}"><i></i>${chStatus(c)}</span></div>
+   <div class="stats"><span>${dShort(c.start)} a ${dShort(c.end)}</span><span><b>${(c.members||[]).length}</b> participante${(c.members||[]).length===1?'':'s'}</span><span>${(SCORE[c.scoring]||SCORE.dias)[0]}</span></div>
+   <div class="faces">${(c.members||[]).slice(0,8).map(avatar).join('')}</div></button>`).join('')
+  :`<div class="card empty">Crie um desafio, mande o código para seus amigos e vejam quem treina mais. Cada treino vira um check-in com foto no feed do grupo.</div>`}`;
+ }
+ const me=S.user.uid,R=ranking(c),SC=SCORE[c.scoring]||SCORE.dias,top=Math.max(1,R[0]?R[0].pts:1),pos=R.findIndex(r=>r.uid===me)+1;
+ const seg=`<div class="seg">${[['rank','Ranking'],['feed','Feed']].map(([k,n])=>`<button data-a="ch-tab" data-v="${k}" aria-pressed="${S.chTab===k}">${n}</button>`).join('')}</div>`;
+ let body;
+ if(S.chTab==='feed'){
+  body=S.chk.length?S.chk.map(k=>{const liked=(k.likes||[]).includes(me),mine=k.uid===me,d=new Date(k.ts||0),ph=typeof k.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(k.photo)?k.photo:'';
+   return`<div class="card post"><div class="ph">${avatar(k.uid)}<div class="info"><b>${esc(uName(k.uid))}</b><small>${dateLbl(k.date||dkey(d))} · ${pad(d.getHours())}:${pad(d.getMinutes())}</small></div>
+   ${mine||c.owner===me?`<button class="xs" data-a="ck-del" data-id="${esc(k.id)}" aria-label="Apagar check-in">${delArm===k.id?'<b style="color:var(--ac);font-size:13px">Apagar?</b>':I.x}</button>`:''}</div>
+   <h3 style="margin-top:10px">${esc(k.title)}</h3><div class="stats">${num(k.dur)?`<span><b>${fmt(num(k.dur))}</b> min</span>`:''}${num(k.vol)?`<span><b>${fmt(num(k.vol))}</b> kg</span>`:''}</div>
+   ${ph?`<img src="${ph}" alt="Foto do check-in de ${esc(uName(k.uid))}" loading="lazy">`:''}${k.note?`<p class="cap">${esc(k.note)}</p>`:''}
+   <button class="like ${liked?'on':''}" data-a="ck-like" data-id="${esc(k.id)}" aria-pressed="${liked}">${I.flame}${(k.likes||[]).length||''}</button></div>`}).join('')
+   :`<div class="card empty">Ninguém fez check-in ainda. Seja o primeiro!</div>`;
+ }else{
+  body=`<div class="card rk">${R.map((r,i)=>`<div class="${r.uid===me?'me':''}"><b class="pos ${i<3&&r.pts?'p'+(i+1):''}">${i+1}</b>${avatar(r.uid)}<div class="info"><div class="wh"><span>${esc(uName(r.uid))}${S.users[r.uid]&&S.users[r.uid].lv?` <small>Nv ${num(S.users[r.uid].lv)}</small>`:''}</span><b>${fmt(r.pts)} <small>${r.pts===1?SC[2]:SC[1]}</small></b></div><div class="bar"><i style="width:${r.pts/top*100}%"></i></div></div></div>`).join('')}</div>`;
+ }
+ return`<button class="btn ghost sm" style="margin-top:14px" data-a="go" data-v="ch">${I.left}Desafios</button>
+ <section class="hero" style="display:block"><h1>${esc(c.name)}</h1>${c.desc?`<p>${esc(c.desc)}</p>`:''}<p>${dShort(c.start)} a ${dShort(c.end)} · ${chStatus(c)} · pontuação: ${(SCORE[c.scoring]||SCORE.dias)[0].toLowerCase()}</p>
+ ${pos?`<p style="font:800 26px/1.1 var(--hd);margin-top:10px">Você está em ${pos}º lugar</p>`:''}</section>
+ <div class="row" style="margin-top:12px">${isActive(c)?`<button class="btn pri" data-a="ck-open" data-id="${esc(c.id)}">${I.check}Fazer check-in</button>`:''}<button class="btn" data-a="ch-invite">Convidar · <span class="code">${esc(c.code)}</span></button></div>
+ ${seg}${body}
+ <div class="row" style="margin-top:20px">${c.owner===me?`<button class="btn ghost" data-a="ch-del">${delArm==='ch'?'Toque de novo para excluir o desafio':'Excluir desafio'}</button>`:`<button class="btn ghost" data-a="ch-leave">${delArm==='leave'?'Toque de novo para sair':'Sair do desafio'}</button>`}</div>`;
+}
+function openNewCh(){
+ const t=today(),e=dkey(addD(new Date(),29));
+ openSheet(`<div class="shead"><h2>Novo desafio</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
+ <label class="l" for="nc-n">Nome</label><input class="f" id="nc-n" maxlength="60" placeholder="Ex.: Projeto verão">
+ <label class="l" for="nc-d">Descrição (opcional)</label><input class="f" id="nc-d" maxlength="140" placeholder="Ex.: quem treinar mais dias paga o açaí">
+ <div class="grid2"><div><label class="l" for="nc-s">Início</label><input class="f" id="nc-s" type="date" value="${t}"></div><div><label class="l" for="nc-e">Fim</label><input class="f" id="nc-e" type="date" value="${e}"></div></div>
+ <label class="l" for="nc-sc">Como pontua</label><select class="f" id="nc-sc"><option value="dias">Dias ativos (1 ponto por dia com check-in)</option><option value="checkins">Check-ins (1 ponto por check-in)</option><option value="min">Minutos de treino</option></select>
+ <button class="btn pri wide" data-a="ch-create">Criar desafio</button>`);
+}
+function openJoin(code){
+ pendingJoin=null;
+ openSheet(`<div class="shead"><h2>Entrar em um desafio</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
+ <label class="l" for="jn-c">Código do convite</label><input class="f code" id="jn-c" maxlength="6" autocapitalize="characters" autocomplete="off" value="${esc(code||'')}" placeholder="ABC123">
+ <button class="btn pri wide" data-a="ch-join">Entrar</button><p class="note" id="jn-msg" role="alert"></p>`);
+}
+function openCheckin(pre){
+ const act=S.chs.filter(isActive);
+ if(!act.length){toast('Você não está em nenhum desafio em andamento.');return}
+ S.ck={title:pre.title||'Treino',dur:pre.dur||'',vol:pre.vol||0,photo:null,sel:pre.cid?[pre.cid]:act.map(c=>c.id)};
+ drawCk();
+}
+function drawCk(){
+ const k=S.ck,act=S.chs.filter(isActive);
+ openSheet(`<div class="shead"><h2>Check-in</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
+ <label class="l" for="ck-t">O que você fez</label><input class="f" id="ck-t" maxlength="60" value="${esc(k.title)}">
+ <div class="grid2"><div><label class="l" for="ck-d">Duração (min)</label><input class="f" id="ck-d" inputmode="numeric" value="${esc(k.dur)}"></div><div><label class="l" for="ck-f">Foto (opcional)</label><input class="f" id="ck-f" type="file" accept="image/*" style="padding:10px 8px"></div></div>
+ <div id="ck-prev">${k.photo?`<img src="${k.photo}" alt="Prévia da foto" class="ckimg">`:''}</div>
+ <label class="l" for="ck-n">Legenda (opcional)</label><input class="f" id="ck-n" maxlength="200" placeholder="Ex.: perna destruída">
+ <h3 style="margin-top:16px">Postar em</h3>
+ ${act.map(c=>`<button class="pick" data-a="ck-sel" data-id="${esc(c.id)}" aria-pressed="${k.sel.includes(c.id)}"><span class="ck">${k.sel.includes(c.id)?I.check:''}</span><span class="info"><div>${esc(c.name)}</div><small>${chStatus(c)}</small></span></button>`).join('')}
+ <button class="btn pri wide" data-a="ck-post">Postar check-in</button>`);
+}
+async function shrink(file){
+ const url=URL.createObjectURL(file),img=new Image();
+ try{await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url})}finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}
+ const s=Math.min(1,900/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement('canvas');
+ cv.width=Math.round(img.naturalWidth*s);cv.height=Math.round(img.naturalHeight*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+ let q=.75,out=cv.toDataURL('image/jpeg',q);while(out.length>420000&&q>.3){q-=.1;out=cv.toDataURL('image/jpeg',q)}
+ return out;
+}
+document.addEventListener('change',async ev=>{
+ if(ev.target.id!=='ck-f'||!ev.target.files[0]||!S.ck)return;
+ $('#ck-prev').textContent='Preparando foto…';
+ try{S.ck.photo=await shrink(ev.target.files[0]);$('#ck-prev').innerHTML=`<img src="${S.ck.photo}" alt="Prévia da foto" class="ckimg">`}
+ catch(e){S.ck.photo=null;$('#ck-prev').textContent='Não consegui abrir essa foto. Tente outra.'}
+});
+const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>CODE_CH[b%CODE_CH.length]).join('');
+Object.assign(A,{
+ google:()=>{signInWithPopup(auth,new GoogleAuthProvider()).catch(authMsg)},
+ 'auth-mode':()=>{S.authMode=S.authMode==='up'?'in':'up';render()},
+ reset:()=>{const e=$('#au-e').value.trim();if(!e){authMsg({code:'Digite seu e-mail acima e toque de novo em "Esqueci a senha".'});return}sendPasswordResetEmail(auth,e).then(()=>{$('#au-msg').textContent='Enviamos um e-mail para trocar a senha. Veja também a caixa de spam.'},authMsg)},
+ logout:()=>{if(delArm!=='logout'){delArm='logout';render();return}delArm=null;stopAll();S.active=null;S.view='home';signOut(auth)},
+ 'mig-yes':()=>{const o=LS.get('ferro.data');if(!o)return;S.prof=Object.assign(defProf(),o.prof||{});saveProf();for(const id in (o.w||{}))if(id.startsWith('w-')){S.w[id]=o.w[id];put(id,o.w[id])}for(const k in (o.d||{}))if(/^\d{4}-\d\d-\d\d$/.test(k)){S.d[k]=o.d[k];put('d-'+k,o.d[k])}try{localStorage.removeItem('ferro.data')}catch(e){}closeSheet();render();toast('Dados levados para sua conta.')},
+ 'ch-open':b=>openChallenge(b.dataset.id),
+ 'ch-tab':b=>{S.chTab=b.dataset.v;render()},
+ 'ch-new':()=>openNewCh(),
+ 'ch-create':()=>{
+  const n=$('#nc-n').value.trim(),s=$('#nc-s').value,e=$('#nc-e').value;
+  if(!n){toast('Dê um nome ao desafio.');return}if(!s||!e||e<s){toast('Confira as datas: o fim precisa ser depois do início.');return}
+  const ref=doc(collection(fs,'challenges'));
+  const c={name:n,desc:$('#nc-d').value.trim(),start:s,end:e,scoring:$('#nc-sc').value,code:newCode(),owner:S.user.uid,members:[S.user.uid],created:Date.now()};
+  setDoc(ref,c).catch(err=>{console.error(err);toast('Não foi possível criar o desafio.')});
+  S.chs=[{id:ref.id,...c}].concat(S.chs.filter(x=>x.id!==ref.id));closeSheet();openChallenge(ref.id);toast('Desafio criado! Toque em Convidar para chamar a galera.')},
+ 'ch-join-open':()=>openJoin(''),
+ 'ch-join':async()=>{
+  const code=$('#jn-c').value.trim().toUpperCase(),msg=$('#jn-msg');
+  if(code.length!==6){msg.textContent='O código tem 6 letras e números.';return}
+  msg.textContent='Procurando…';
+  try{
+   const qs=await getDocs(query(collection(fs,'challenges'),where('code','==',code)));
+   if(qs.empty){msg.textContent='Código não encontrado. Confira com quem te convidou.';return}
+   const ds=qs.docs[0],c=ds.data();
+   if(!(c.members||[]).includes(S.user.uid))await updateDoc(ds.ref,{members:arrayUnion(S.user.uid)});
+   if(!S.chs.find(x=>x.id===ds.id))S.chs.unshift({id:ds.id,...c,members:[...new Set([...(c.members||[]),S.user.uid])]});
+   closeSheet();openChallenge(ds.id);toast(`Você entrou em "${c.name}".`);
+  }catch(e){console.error(e);msg.textContent='Precisa de internet para entrar em um desafio.'}},
+ 'ch-invite':()=>{
+  const c=S.chs.find(x=>x.id===S.ch);if(!c)return;
+  const link=location.origin+location.pathname+'#join-'+c.code;
+  const txt=`Bora entrar no meu desafio "${c.name}" no Ferro! Abra ${link} , crie sua conta e use o código ${c.code}.`;
+  if(navigator.share)navigator.share({title:'Desafio no Ferro',text:txt}).catch(()=>{});
+  else navigator.clipboard.writeText(txt).then(()=>toast('Convite copiado. Cole no WhatsApp!'),()=>toast('Código do desafio: '+c.code));
+ },
+ 'ch-leave':()=>{if(delArm!=='leave'){delArm='leave';render();return}delArm=null;const id=S.ch;updateDoc(doc(fs,'challenges',id),{members:arrayRemove(S.user.uid)}).catch(()=>toast('Não foi possível sair agora.'));S.chs=S.chs.filter(x=>x.id!==id);S.ch=null;render()},
+ 'ch-del':()=>{if(delArm!=='ch'){delArm='ch';render();return}delArm=null;const id=S.ch;for(const k of S.chk)deleteDoc(doc(fs,'challenges',id,'checkins',k.id)).catch(()=>{});deleteDoc(doc(fs,'challenges',id)).catch(()=>toast('Não foi possível excluir agora.'));S.chs=S.chs.filter(x=>x.id!==id);S.ch=null;render()},
+ 'ck-open':b=>openCheckin({cid:b.dataset.id,title:'Treino de '+DOW[new Date().getDay()]}),
+ 'ck-from-w':b=>{const w=S.w[b.dataset.id];if(w)openCheckin({title:w.name,dur:Math.max(1,Math.round((w.end-w.start)/60000)),vol:w.vol})},
+ 'ck-sel':b=>{const k=S.ck,id=b.dataset.id,i=k.sel.indexOf(id);if(i>=0)k.sel.splice(i,1);else k.sel.push(id);k.title=$('#ck-t').value;k.dur=$('#ck-d').value;const n=$('#ck-n').value;drawCk();$('#ck-n').value=n},
+ 'ck-post':()=>{
+  const k=S.ck;if(!k.sel.length){toast('Escolha pelo menos um desafio.');return}
+  const data={uid:S.user.uid,date:today(),ts:Date.now(),title:($('#ck-t').value.trim()||'Treino').slice(0,60),dur:Math.max(0,Math.round(num($('#ck-d').value))),vol:Math.round(num(k.vol)),note:$('#ck-n').value.trim().slice(0,200),photo:k.photo||'',likes:[]};
+  for(const cid of k.sel)setDoc(doc(collection(fs,'challenges',cid,'checkins')),data).catch(e=>{console.error(e);toast('Um check-in não foi enviado. Confira sua conexão.')});
+  S.ck=null;closeSheet();toast('Check-in feito!');if(S.view==='ch'){S.chTab='feed';render()}},
+ 'ck-like':b=>{const k=S.chk.find(x=>x.id===b.dataset.id);if(!k)return;const on=(k.likes||[]).includes(S.user.uid);updateDoc(doc(fs,'challenges',S.ch,'checkins',k.id),{likes:on?arrayRemove(S.user.uid):arrayUnion(S.user.uid)}).catch(()=>toast('Sem conexão para curtir agora.'))},
+ 'ck-del':b=>{const id=b.dataset.id;if(delArm!==id){delArm=id;render();return}delArm=null;deleteDoc(doc(fs,'challenges',S.ch,'checkins',id)).catch(()=>toast('Não foi possível apagar.'))}
+});
+
+/* ---------- início ---------- */
+function start(){
+ const h=location.hash.match(/^#join-([A-Za-z0-9]{6})$/);
+ if(h){pendingJoin=h[1].toUpperCase();history.replaceState(null,'',location.pathname)}
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
  if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if(!FB_CONFIG||!FB_CONFIG.apiKey){authReady=true;render();return}
+ const app=initializeApp(FB_CONFIG);
+ auth=getAuth(app);
+ fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+ render();
+ onAuthStateChanged(auth,u=>{
+  stopAll();
+  authReady=true;
+  if(!u){S.user=null;S.view='home';render();return}
+  S.user={uid:u.uid,email:u.email||'',name:u.displayName||''};
+  const c=LS.get('ferro.data.'+u.uid);
+  S.prof=defProf();S.w={};S.d={};
+  if(c){S.prof=Object.assign(defProf(),c.prof||{});S.w=c.w||{};S.d=c.d||{}}
+  S.active=LS.get(actKey());
+  S.view=S.active?'live':'home';
+  render();listen();
+ });
 }
-const H=window.claude&&window.claude.hot;
-if(H&&H.snapshot)H.snapshot(()=>({active:S.active,view:S.view}));
-if(H&&H.ready)H.ready(start);else start((H&&H.data)||{});
+start();
 }
 </script>
+
 </body>
 </html>

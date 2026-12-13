@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+
+    // Perfil público: nome, nível e título. Qualquer usuário logado lê; só o dono escreve.
+    match /users/{uid} {
+      allow read: if signed();
+      allow write: if signed() && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'lv', 'title'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+
+      // Treinos, dieta, rotinas e metas: só o próprio usuário.
+      match /items/{item} {
+        allow read, write: if signed() && me() == uid;
+      }
+    }
+
+    match /challenges/{cid} {
+      // Logados podem ler o desafio (precisa para entrar pelo código).
+      allow read: if signed();
+      allow create: if signed()
+        && request.resource.data.owner == me()
+        && request.resource.data.members == [me()]
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.code is string && request.resource.data.code.size() == 6;
+      allow delete: if signed() && resource.data.owner == me();
+      allow update: if signed() && (
+        // O dono edita (sem trocar de dono).
+        (resource.data.owner == me() && request.resource.data.owner == me())
+        // Qualquer um entra ou sai sozinho, mexendo só na lista de membros e só em si mesmo.
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+            && ((request.resource.data.members.removeAll(resource.data.members).hasOnly([me()])
+                 && resource.data.members.removeAll(request.resource.data.members).size() == 0)
+             || (resource.data.members.removeAll(request.resource.data.members).hasOnly([me()])
+                 && request.resource.data.members.removeAll(resource.data.members).size() == 0)))
+      );
+
+      match /checkins/{ck} {
+        function ch() { return get(/databases/$(database)/documents/challenges/$(cid)).data; }
+        // Só membros do desafio veem e postam check-ins.
+        allow read: if signed() && me() in ch().members;
+        allow create: if signed() && me() in ch().members
+          && request.resource.data.uid == me()
+          && request.resource.data.photo is string && request.resource.data.photo.size() < 600000;
+        // Autor edita o seu; os outros membros só curtem.
+        allow update: if signed() && me() in ch().members
+          && (resource.data.uid == me() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']));
+        // Autor ou dono do desafio apagam.
+        allow delete: if signed() && (resource.data.uid == me() || ch().owner == me());
+      }
+    }
+  }
+}
