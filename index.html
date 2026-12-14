@@ -138,6 +138,7 @@ label.l{display:block;font-size:14px;font-weight:600;margin:12px 0 4px;color:var
 .card.ex{scroll-margin-top:200px}.card.ex.ss{border-left:5px solid var(--blue)}.ssl{display:inline-block;background:var(--blue);color:#fff;font-weight:700;font-size:12px;border-radius:6px;padding:1px 7px;margin-bottom:4px}
 .sslink{display:flex;justify-content:center;margin:6px 0 -4px}.sslink button{border:1px dashed var(--line);background:none;color:var(--mute);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;display:inline-flex;gap:6px;align-items:center;min-height:36px}.sslink button.on{border:1px solid var(--blue);color:var(--blue)}.sslink svg{width:16px;height:16px}
 .plviz{display:flex;align-items:center;justify-content:center;gap:2px;min-height:110px;margin:4px 0}.plviz i{width:13px;border-radius:3px;border:1px solid #0003;display:block}.plviz b{width:90px;height:8px;background:var(--mute);border-radius:4px;margin:0 3px}
+.phg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}.phg button{border:0;padding:0;background:var(--sf2);border-radius:10px;overflow:hidden;position:relative;aspect-ratio:3/4}.phg img{width:100%;height:100%;object-fit:cover;display:block}.phg small{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:11px;padding:2px 4px;text-align:center}.phg button[aria-pressed=true]{outline:3px solid var(--ac);outline-offset:-3px}.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmp img{width:100%;border-radius:12px;display:block;aspect-ratio:3/4;object-fit:cover}.cmp div{text-align:center;font-size:13px;color:var(--mute)}.cmp b{color:var(--ink)}
 .stl{width:34px;text-align:center;font:800 22px/1 var(--hd);flex:none;display:flex;justify-content:center}.stl svg{width:22px;height:22px}
 .cardio{margin-top:10px}.cron{display:flex;align-items:center;gap:12px;background:var(--sf2);border-radius:14px;padding:10px 12px}.cron b{font:800 38px/1 var(--hd);flex:1;font-variant-numeric:tabular-nums}.cron.on b{color:var(--ac)}.cardio .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.cardio .done-b{background:var(--ok);color:#fff;border-color:var(--ok)}
 body.kb nav.bot{display:none!important}body.kb #rest{bottom:calc(8px + env(safe-area-inset-bottom))}
@@ -264,7 +265,7 @@ input[type=range]{width:100%;accent-color:var(--ac);min-height:44px}
 import {FB_CONFIG} from './firebase-config.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,updateProfile,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,setDoc,deleteDoc,getDoc,getDocs,updateDoc,onSnapshot,query,where,orderBy,limit,arrayUnion,arrayRemove} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,setDoc,deleteDoc,getDoc,getDocs,updateDoc,onSnapshot,query,where,orderBy,limit,arrayUnion,arrayRemove,documentId} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -450,7 +451,7 @@ function openSheet(html){$('#sbody').innerHTML=html;$('#sheet').hidden=false}
 function closeSheet(){stopScan();$('#sheet').hidden=true;$('#sbody').innerHTML='';S.pick=null;S.edit=null;S.food=null;if(pendingJoin&&S.user&&loaded)setTimeout(()=>openJoin(pendingJoin),200)}
 const NAV=[['home','Início','home'],['treino','Treino','lift'],['dieta','Dieta','food'],['ch','Desafios','trophy'],['perfil','Perfil','user']];
 function drawNav(){
- const v=S.view==='live'||S.view==='gerar'?'treino':S.view==='conq'?'perfil':S.view==='calc'||S.view==='plano'?'dieta':S.view;
+ const v=S.view==='live'||S.view==='gerar'?'treino':S.view==='conq'||S.view==='corpo'?'perfil':S.view==='calc'||S.view==='plano'?'dieta':S.view;
  $('#nav').innerHTML=NAV.map(([id,n,i])=>`<button data-a="go" data-v="${id}" ${v===id?'aria-current="page"':''}>${I[i]}${n}</button>`).join('');
 }
 function drawHead(C){
@@ -465,9 +466,10 @@ function render(){
  if(out){m.innerHTML=authReady||!FB_CONFIG||!FB_CONFIG.apiKey?loginHTML():'<p class="empty">Carregando…</p>';return}
  const C=compute();drawHead(C);drawNav();
  if(S.view==='live'&&S.active){m.innerHTML=liveHTML();tick();}
- else{if(S.view==='live')S.view='treino';m.innerHTML=({home:homeHTML,treino:treinoHTML,dieta:dietaHTML,conq:conqHTML,perfil:perfilHTML,ch:chHTML,calc:calcHTML,plano:planHTML,gerar:genHTML})[S.view](C);}
- for(const s of ['#pchart','#wchart'])if($(s))chartRO.observe($(s));
+ else{if(S.view==='live')S.view='treino';m.innerHTML=({home:homeHTML,treino:treinoHTML,dieta:dietaHTML,conq:conqHTML,perfil:perfilHTML,ch:chHTML,calc:calcHTML,plano:planHTML,gerar:genHTML,corpo:corpoHTML})[S.view](C);}
+ for(const s of ['#pchart','#wchart','#mchart'])if($(s))chartRO.observe($(s));
  if(S.view==='calc')drawCalc();
+ if(S.view==='corpo'&&!S.photos&&!S.phLoading)loadPhotos();
 }
 
 /* ---------- Início ---------- */
@@ -494,7 +496,7 @@ function homeHTML(C){
   <button class="btn blue" data-a="go" data-v="dieta">${I.food}Registrar refeição</button>
  </div>
  ${S.chs.length?`<h2>Seus desafios</h2>${S.chs.filter(c=>c.end>=dkey()).slice(0,3).map(c=>`<div class="card rt"><div class="info"><h3>${esc(c.name)}</h3><p>${chStatus(c)} · ${(c.members||[]).length} participantes</p></div>${isActive(c)?`<button class="btn pri sm" data-a="ck-open" data-id="${esc(c.id)}">Check-in</button>`:''}<button class="btn sm" data-a="ch-open" data-id="${esc(c.id)}">Ver</button></div>`).join('')}`:''}
- <div class="row" style="margin-top:12px"><button class="btn ghost" data-a="go" data-v="conq">${I.trophy}Conquistas</button><button class="btn ghost" data-a="go" data-v="calc">${I.calc}Calculadora</button></div>
+ <div class="row" style="margin-top:12px"><button class="btn ghost" data-a="go" data-v="conq">${I.trophy}Conquistas</button><button class="btn ghost" data-a="go" data-v="calc">${I.calc}Calculadora</button></div><button class="btn ghost wide" data-a="go" data-v="corpo">${I.camera}Medidas e fotos de progresso</button>
  ${wList().length?(()=>{const o=muscleSets(wkStart(new Date())),low=['Peito','Costas','Pernas','Ombros','Bíceps','Tríceps'].map(m=>[m,o[m]||0]).sort((a,b)=>a[1]-b[1]).filter(x=>x[1]<6).slice(0,3),tot=Object.values(o).reduce((a,b)=>a+b,0);
   return`<button class="card" data-a="mv-open" style="display:block;width:100%;text-align:left;color:inherit;font:inherit;border:0;cursor:pointer"><div class="wh"><h3>Séries por músculo</h3><small>ver tudo ›</small></div><p class="note" style="margin:4px 0 0">${tot} séries válidas nesta semana.${low.length?` Pouco volume até agora: <b>${low.map(x=>`${x[0]} ${x[1]}`).join(', ')}</b>.`:' Todos os grupos principais com bom volume.'}</p></button>`})():''}
  <h2>Missões da semana</h2>
@@ -574,7 +576,7 @@ function lineChart(svg,pts,unit){
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
  svg.innerHTML=g+`<path d="${d}" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linejoin="round"/>`+pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.y)}" r="4" fill="var(--ac)"/>`).join('')+`<text x="${Math.min(X(pts.length-1),W-r-4)}" y="${Math.max(12,Y(lp.y)-10)}" text-anchor="end" font-size="13" font-weight="700" fill="var(--ink)">${lp.y.toFixed(1).replace('.',',')} ${unit}</text>`;
 }
-const chartRO=new ResizeObserver(ents=>{for(const en of ents){const s=en.target;if(!s.isConnected)continue;if(s.id==='pchart')lineChart(s,progPts(),'kg');if(s.id==='wchart')lineChart(s,(S.prof.weights||[]).slice(-30).map(w=>{const d=parseD(w.d);return{x:d.getDate()+'/'+pad(d.getMonth()+1),y:w.kg}}),'kg')}});
+const chartRO=new ResizeObserver(ents=>{for(const en of ents){const s=en.target;if(!s.isConnected)continue;if(s.id==='pchart')lineChart(s,progPts(),'kg');if(s.id==='mchart')lineChart(s,measPts(S.mk||'kg'),MK.find(x=>x[0]===(S.mk||'kg'))[2]);if(s.id==='wchart')lineChart(s,(S.prof.weights||[]).slice(-30).map(w=>{const d=parseD(w.d);return{x:d.getDate()+'/'+pad(d.getMonth()+1),y:w.kg}}),'kg')}});
 
 /* ---------- treino ao vivo ---------- */
 function startWorkout(name,exIds,sets,rid,meta){
@@ -1107,6 +1109,66 @@ const genActions={
   S.prof.routines=S.prof.routines.filter(r=>!r.gen).concat(nw);saveProf();S.view='treino';S.tsub='rot';render();window.scrollTo(0,0);toast(`${nw.length} rotinas salvas em Minhas rotinas.`)}
 };
 
+/* ---------- Corpo: medidas e fotos de progresso ---------- */
+const MK=[['kg','Peso','kg'],['waist','Cintura','cm'],['hip','Quadril','cm'],['chest','Peito','cm'],['arm','Braço','cm'],['thigh','Coxa','cm'],['calf','Panturrilha','cm'],['neck','Pescoço','cm'],['bf','% gordura','%']];
+function bfOf(m){const b=body(),h=num(b.h),wa=num(m.waist),ne=num(m.neck),hi=num(m.hip);if(!h||!wa||!ne||wa<=ne||(b.sex!=='m'&&!hi))return null;const lg=Math.log10;const bf=b.sex==='m'?495/(1.0324-.19077*lg(wa-ne)+.15456*lg(h))-450:495/(1.29579-.35004*lg(wa+hi-ne)+.221*lg(h))-450;return bf>2&&bf<70?Math.round(bf*10)/10:null}
+// junta peso (lista de pesos) e medidas por data
+function measRows(){const by={};for(const w of S.prof.weights||[])(by[w.d]=by[w.d]||{d:w.d}).kg=w.kg;for(const m of S.prof.meas||[])Object.assign(by[m.d]=by[m.d]||{d:m.d},m);return Object.values(by).sort((a,b)=>a.d<b.d?-1:1).map(r=>{const bf=bfOf(r);return bf?{...r,bf}:r})}
+function measPts(k){return measRows().filter(r=>num(r[k])>0).slice(-30).map(r=>{const d=parseD(r.d);return{x:d.getDate()+'/'+pad(d.getMonth()+1),y:num(r[k])}})}
+const nTxt=v=>String(Math.round(v*10)/10).replace('.',',');
+function corpoHTML(){
+ const rows=measRows(),k=S.mk||'kg',ph=S.photos,sel=S.phSel||[];
+ const sum=MK.map(([id,l,u])=>{const r=rows.filter(x=>num(x[id])>0);if(!r.length)return'';const a=num(r[0][id]),z=num(r[r.length-1][id]),d=z-a;
+  return`<div class="it"><div class="info"><div>${l}</div><small>${r.length>1?`desde ${dShort(r[0].d)}: ${d>0?'+':''}${nTxt(d)} ${u}`:'1 registro'}</small></div><span class="k">${nTxt(z)} ${u}</span></div>`}).join('');
+ return`<button class="btn ghost sm" style="margin-top:14px" data-a="go" data-v="perfil">${I.left}Perfil</button>
+ <h2>Medidas do corpo</h2>
+ <button class="btn pri wide" data-a="ms-open">${I.plus}Registrar medidas de hoje</button>
+ ${rows.length?`<div class="card"><div class="chips">${MK.map(([id,l])=>rows.some(r=>num(r[id])>0)?`<button class="chip" data-a="ms-k" data-v="${id}" aria-pressed="${k===id}">${l}</button>`:'').join('')}</div>
+  ${measPts(k).length>1?`<svg class="chart" id="mchart"></svg>`:`<p class="note">Registre pelo menos duas vezes para ver o gráfico.</p>`}</div>
+  <div class="card"><h3>Atual e evolução</h3>${sum}</div>`:`<div class="card empty">Registre peso e medidas (cintura, braço, coxa…) para acompanhar a evolução. Uma vez por semana, no mesmo horário, é o ideal.</div>`}
+ <h2>Fotos de progresso</h2>
+ <div class="card"><p class="note" style="margin-top:0">Só você vê suas fotos: elas ficam na sua conta e não aparecem para amigos nem nos desafios. Dica: mesma pose, mesmo lugar e mesma luz.</p>
+  <label class="btn blue wide" for="ph-f" style="margin-top:6px">${I.camera}Adicionar foto</label><input type="file" id="ph-f" accept="image/*" hidden>
+  ${ph===null||ph===undefined?'<p class="note">Carregando fotos…</p>':ph.length?`<p class="note">${ph.length>1?'Toque em duas fotos para comparar antes e depois.':''}</p><div class="phg">${ph.map(x=>`<button data-a="ph-sel" data-id="${x.id}" aria-pressed="${sel.includes(x.id)}" aria-label="Foto de ${dateLbl(x.d)}"><img src="${x.img}" alt="" loading="lazy"><small>${dShort(x.d)}${x.kg?' · '+nTxt(x.kg)+' kg':''}</small></button>`).join('')}</div>
+  ${sel.length===1?`<div class="row" style="margin-top:10px"><button class="btn ghost" data-a="ph-view">Ver foto</button><button class="btn ghost" data-a="ph-del">${delArm==='ph'?'Toque de novo para apagar':'Apagar foto'}</button></div>`:''}
+  ${sel.length===2?(()=>{const [a,b]=sel.map(id=>ph.find(x=>x.id===id)).sort((x,y)=>x.ts-y.ts);const dd=Math.round((parseD(b.d)-parseD(a.d))/864e5);
+   return`<h3 style="margin-top:14px">Antes e depois · ${dd} dia${dd===1?'':'s'}</h3><div class="cmp"><div><img src="${a.img}" alt="Antes"><b>${dateLbl(a.d)}</b>${a.kg?`<br>${nTxt(a.kg)} kg`:''}</div><div><img src="${b.img}" alt="Depois"><b>${dateLbl(b.d)}</b>${b.kg?`<br>${nTxt(b.kg)} kg`:''}</div></div>
+   ${a.kg&&b.kg?`<p class="note" style="text-align:center">${b.kg-a.kg>0?'+':''}${nTxt(b.kg-a.kg)} kg no período</p>`:''}<button class="btn ghost wide" data-a="ph-clear">Limpar seleção</button>`})():''}`:'<p class="note">Nenhuma foto ainda.</p>'}</div>`;
+}
+async function loadPhotos(){
+ if(!fs||!S.user)return;S.phLoading=true;const uid=S.user.uid;
+ try{const qs=await getDocs(query(collection(fs,'users',uid,'items'),where(documentId(),'>=','x-'),where(documentId(),'<','x.')));
+  if(!S.user||S.user.uid!==uid)return;S.photos=qs.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>b.ts-a.ts);}
+ catch(e){console.error(e);S.photos=S.photos||[];toast('Não foi possível carregar as fotos agora.')}
+ S.phLoading=false;if(S.view==='corpo'&&$('#sheet').hidden)render();
+}
+function lastKg(){const w=S.prof.weights||[];return w.length?w[w.length-1].kg:null}
+const corpoActions={
+ 'ms-k':b=>{S.mk=b.dataset.v;render()},
+ 'ms-open':()=>{const k=dkey(),cur=(S.prof.meas||[]).find(m=>m.d===k)||{},w=(S.prof.weights||[]).find(x=>x.d===k);
+  openSheet(`<div class="shead"><h2>Medidas de hoje</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
+  <p class="note" style="margin-top:0">Preencha só o que quiser. Medidas em centímetros, com fita métrica, sempre no mesmo ponto.</p>
+  <div class="grid2">${MK.filter(x=>x[0]!=='bf').map(([id,l,u])=>`<div><label class="l" for="ms-${id}">${l} (${u})</label><input class="f" id="ms-${id}" inputmode="decimal" value="${id==='kg'?(w?nTxt(w.kg):''):cur[id]?nTxt(cur[id]):''}"></div>`).join('')}</div>
+  <p class="note">Com cintura, pescoço e quadril (mulheres) e a altura da calculadora, o app estima o % de gordura (método da Marinha americana).</p>
+  <button class="btn pri wide" data-a="ms-save">Salvar</button>`)},
+ 'ms-save':()=>{const k=dkey(),m={d:k};let any=false;
+  for(const [id] of MK){if(id==='bf')continue;const v=num($('#ms-'+id).value);if(v>0){any=true;if(id==='kg'){const ws=S.prof.weights||(S.prof.weights=[]),i=ws.findIndex(x=>x.d===k);if(i>=0)ws[i].kg=v;else ws.push({d:k,kg:v});ws.sort((a,b)=>a.d<b.d?-1:1)}else m[id]=v}}
+  if(!any){toast('Preencha pelo menos uma medida.');return}
+  const ms=(S.prof.meas||[]).filter(x=>x.d!==k);if(Object.keys(m).length>1)ms.push(m);S.prof.meas=ms.sort((a,b)=>a.d<b.d?-1:1);
+  const bd=Object.assign({},S.prof.body||{});for(const id of ['waist','neck','hip'])if(m[id])bd[id]=String(m[id]);S.prof.body=bd;
+  saveProf();closeSheet();render();toast('Medidas salvas.')},
+ 'ph-sel':b=>{const id=b.dataset.id,s=S.phSel=(S.phSel||[]).slice(),i=s.indexOf(id);delArm=null;if(i>=0)s.splice(i,1);else{s.push(id);if(s.length>2)s.shift()}render()},
+ 'ph-clear':()=>{S.phSel=[];render()},
+ 'ph-view':()=>{const x=(S.photos||[]).find(p=>p.id===(S.phSel||[])[0]);if(!x)return;openSheet(`<div class="shead"><h2>${dateLbl(x.d)}${x.kg?' · '+nTxt(x.kg)+' kg':''}</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div><img src="${x.img}" alt="Foto de progresso" style="width:100%;border-radius:14px">`)},
+ 'ph-del':()=>{const id=(S.phSel||[])[0];if(!id)return;if(delArm!=='ph'){delArm='ph';render();return}delArm=null;S.photos=S.photos.filter(x=>x.id!==id);S.phSel=[];put(id,null);render();toast('Foto apagada.')}
+};
+document.addEventListener('change',async ev=>{
+ if(ev.target.id!=='ph-f'||!ev.target.files[0])return;const f=ev.target.files[0];ev.target.value='';toast('Preparando foto…');
+ try{const img=await shrink(f),ts=Date.now(),id='x-'+ts,x={d:dkey(),ts,img};const kg=lastKg();if(kg)x.kg=kg;
+  S.photos=[{id,...x}].concat(S.photos||[]);put(id,x);render();toast('Foto salva. Só você vê.')}
+ catch(e){console.error(e);toast('Não consegui abrir essa foto. Tente outra.')}
+});
+
 /* ---------- Conquistas ---------- */
 function conqHTML(C){
  const tot=C.xp||1,src=[['Treinos (100 XP + volume + 25 por recorde)',C.src.xpW],['Dieta e água (até 80 XP por dia)',C.src.xpD],['Missões semanais (75 XP cada)',C.src.xpM],['Conquistas (50 XP cada)',C.src.xpB]];
@@ -1124,7 +1186,7 @@ function perfilHTML(){
  const P=S.prof,ws=P.weights||[];
  const fld=(id,l,v,u)=>`<div><label class="l" for="pf-${id}">${l}</label><input class="f" id="pf-${id}" data-p="${id}" inputmode="decimal" value="${v}"${u?` aria-describedby="u-${id}"`:''}></div>`;
  return`<h2>Perfil</h2>
- <button class="btn ghost wide" data-a="go" data-v="conq">${I.trophy}Ver conquistas e títulos</button>
+ <div class="row"><button class="btn ghost" data-a="go" data-v="conq">${I.trophy}Conquistas</button><button class="btn ghost" data-a="go" data-v="corpo">${I.camera}Medidas e fotos</button></div>
  <div class="card"><div class="wh"><span class="pill on"><i></i>Conectado: ${esc(S.user.email||S.user.name)}</span><button class="btn ghost sm" data-a="logout">${delArm==='logout'?'Confirmar saída':'Sair da conta'}</button></div>
   <p class="note">Versão ${APP_V} do app.</p>
   <p class="note">Seus treinos e sua dieta são só seus: amigos veem apenas seu nome, seu nível e os check-ins que você posta nos desafios. Funciona sem internet e sincroniza quando voltar.</p>
@@ -1137,7 +1199,7 @@ function perfilHTML(){
  <button class="btn blue wide" data-a="go" data-v="calc">${I.calc}Calculadora de IMC, macros e água</button></div>
  <h2>Peso corporal</h2>
  <div class="card"><div class="row"><input class="f" id="bw" inputmode="decimal" placeholder="Seu peso hoje (kg)" style="flex:1"><button class="btn pri" data-a="bw-add">Registrar</button></div>
-  ${ws.length>1?`<svg class="chart" id="wchart"></svg>`:''}
+  ${ws.length>1?`<svg class="chart" id="wchart"></svg>`:''}<button class="btn ghost wide" data-a="go" data-v="corpo">Medidas do corpo e fotos de progresso</button>
   ${ws.slice(-5).reverse().map(w=>`<div class="it"><div class="info"><div>${String(w.kg).replace('.',',')} kg</div></div><small>${dateLbl(w.d)}</small><button class="xs" data-a="bw-rm" data-d="${w.d}" aria-label="Remover">${I.x}</button></div>`).join('')}</div>
  <h2>Backup dos dados</h2>
  <div class="card"><p style="margin:0 0 10px">Copie todos os seus dados como texto para guardar ou levar para outro lugar. Para restaurar, cole abaixo e importe.</p>
@@ -1313,10 +1375,10 @@ const uName=id=>String((S.users[id]&&S.users[id].name)||'Atleta');
 const AVC=['#ff4d2e','#2257d6','#178048','#9b3fd1','#c77700','#0f8a8a','#d13f7a'];
 const avatar=id=>{let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))|0;const n=uName(id).trim().split(/\s+/);return`<span class="av" style="background:${AVC[Math.abs(h)%AVC.length]}">${esc(((n[0]||'?')[0]+((n[1]||'')[0]||'')).toUpperCase())}</span>`};
 
-function stopAll(){for(const u of [unsubItems,unsubChs,unsubChk])if(u)u();unsubItems=unsubChs=unsubChk=null;lastSig='';S.chs=[];S.ch=null;S.chk=[];loaded=false;pubSent=''}
+function stopAll(){S.photos=null;for(const u of [unsubItems,unsubChs,unsubChk])if(u)u();unsubItems=unsubChs=unsubChk=null;lastSig='';S.chs=[];S.ch=null;S.chk=[];loaded=false;pubSent=''}
 function listen(){
  const uid=S.user.uid;
- unsubItems=onSnapshot(collection(fs,'users',uid,'items'),{includeMetadataChanges:true},snap=>{
+ unsubItems=onSnapshot(query(collection(fs,'users',uid,'items'),where(documentId(),'<','x')),{includeMetadataChanges:true},snap=>{
   if(snap.metadata.fromCache&&snap.empty&&!loaded)return;
   const w={},d={};let prof=null,act=null;
   snap.forEach(ds=>{const x=ds.data(),id=ds.id;if(id==='profile')prof=x;else if(id==='active')act=x;else if(id.startsWith('w-'))w[id]=x;else if(id.startsWith('d-'))d[id.slice(2)]=x});
@@ -1445,7 +1507,7 @@ document.addEventListener('change',async ev=>{
 });
 const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>CODE_CH[b%CODE_CH.length]).join('');
-Object.assign(A,planActions,genActions,plcActions);
+Object.assign(A,planActions,genActions,plcActions,corpoActions);
 Object.assign(A,{
  'calc-apply':()=>calcApply(),
  google:()=>{signInWithPopup(auth,new GoogleAuthProvider()).catch(authMsg)},
@@ -1498,7 +1560,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=15;
+const APP_V=16;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
