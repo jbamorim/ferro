@@ -131,6 +131,7 @@ label.l{display:block;font-size:14px;font-weight:600;margin:12px 0 4px;color:var
 .seth{font-size:12.5px;font-weight:700;color:var(--mute)}
 .set .sn{font-weight:800;text-align:center;border:0;background:none;padding:0;min-height:44px;font-size:17px;border-radius:10px}
 .st-w{color:#e0a100}.st-p{color:#9b6bff}.st-f{color:var(--ac)}.st-d{color:var(--blue)}
+.it .info .med{font-weight:700!important;color:var(--ac);font-size:15px}
 .stl{width:34px;text-align:center;font:800 22px/1 var(--hd);flex:none;display:flex;justify-content:center}.stl svg{width:22px;height:22px}
 .cardio{margin-top:10px}.cron{display:flex;align-items:center;gap:12px;background:var(--sf2);border-radius:14px;padding:10px 12px}.cron b{font:800 38px/1 var(--hd);flex:1;font-variant-numeric:tabular-nums}.cron.on b{color:var(--ac)}.cardio .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.cardio .done-b{background:var(--ok);color:#fff;border-color:var(--ok)}
 body.kb nav.bot{display:none!important}body.kb #rest{bottom:calc(8px + env(safe-area-inset-bottom))}
@@ -711,7 +712,7 @@ function dietaHTML(){
  <div class="card"><div class="wh"><h3>XP do dia</h3><small>${10*(f.logged?1:0)+30*f.prot+30*f.kcal+10*f.water} de 80 XP</small></div>
   <div class="stats"><span>${f.logged?'✓':'○'} registrou</span><span>${f.prot?'✓':'○'} proteína</span><span>${f.kcal?'✓':'○'} calorias ±10%</span><span>${f.water?'✓':'○'} água</span></div></div>
  ${MEALS.map(m=>{const its=(d.meals&&d.meals[m.id])||[],mk=its.reduce((a,i)=>a+i.k*i.g/100,0);return`<div class="card"><div class="meal"><h3>${m.n}</h3><small>${fmt(mk)} kcal</small></div>
-  ${its.map((it,i)=>`<div class="it"><div class="info"><div>${esc(it.n)}</div><small>${fmt(it.g)} g · P ${fmt(it.p*it.g/100)} · C ${fmt(it.c*it.g/100)} · G ${fmt(it.f*it.g/100)}</small></div><span class="k">${fmt(it.k*it.g/100)} kcal</span><button class="xs" data-a="it-rm" data-m="${m.id}" data-i="${i}" aria-label="Remover">${I.x}</button></div>`).join('')}
+  ${its.map((it,i)=>`<div class="it"><div class="info"><div>${esc(it.n)}</div>${medByName(it.n,it.g)?`<div class="med">${medByName(it.n,it.g)}</div>`:''}<small>${fmt(it.g)} g · P ${fmt(it.p*it.g/100)} · C ${fmt(it.c*it.g/100)} · G ${fmt(it.f*it.g/100)}</small></div><span class="k">${fmt(it.k*it.g/100)} kcal</span><button class="xs" data-a="it-rm" data-m="${m.id}" data-i="${i}" aria-label="Remover">${I.x}</button></div>`).join('')}
   <button class="btn sm" style="margin-top:8px" data-a="food-open" data-m="${m.id}">${I.plus}Adicionar alimento</button></div>`}).join('')}
  <button class="btn ghost wide" data-a="copy-prev">Copiar refeições do dia anterior</button>
  <div class="row" style="margin-top:12px"><button class="btn blue" data-a="go" data-v="plano">${I.food}Sugerir cardápio</button><button class="btn ghost" data-a="go" data-v="calc">${I.calc}Calcular metas</button></div>
@@ -727,7 +728,7 @@ function drawFood(keepQ){
   b.innerHTML=`<div class="card"><h3>${esc(x.n)}</h3><small>por 100 g: ${fmt(x.k)} kcal · P ${x.p} · C ${x.c} · G ${x.f}</small>
    <label class="l" for="fd-g">Quantidade (g ou ml)</label><input class="f" id="fd-g" inputmode="decimal" value="${F.g}">
    <div class="chips">${[30,50,100,150,200,300].map(g=>`<button class="chip" data-a="fd-gq" data-v="${g}" aria-pressed="${F.g==g}">${g} g</button>`).join('')}</div>
-   <div class="stats" id="fd-prev" style="font-size:15px"><span><b>${fmt(x.k*q)}</b> kcal</span><span>P <b>${fmt(x.p*q)}</b></span><span>C <b>${fmt(x.c*q)}</b></span><span>G <b>${fmt(x.f*q)}</b></span></div>
+   <div class="stats" id="fd-prev" style="font-size:15px">${medByName(x.n,S.food.g)?`<span>≈ <b>${medByName(x.n,S.food.g)}</b></span>`:''}<span><b>${fmt(x.k*q)}</b> kcal</span><span>P <b>${fmt(x.p*q)}</b></span><span>C <b>${fmt(x.c*q)}</b></span><span>G <b>${fmt(x.f*q)}</b></span></div>
    <div class="row" style="margin-top:12px"><button class="btn ghost" data-a="fd-back">Voltar</button><button class="btn blue" data-a="fd-add">Adicionar</button></div></div>`;return}
  if(F.newF){b.innerHTML=`<div class="card"><h3>Novo alimento</h3><label class="l" for="nf-n">Nome</label><input class="f" id="nf-n" value="${esc(F.q)}">
   <p class="note">Valores por 100 g (veja no rótulo).</p><div class="grid2"><div><label class="l" for="nf-k">Calorias</label><input class="f" id="nf-k" inputmode="decimal"></div><div><label class="l" for="nf-p">Proteína (g)</label><input class="f" id="nf-p" inputmode="decimal"></div><div><label class="l" for="nf-c">Carboidratos (g)</label><input class="f" id="nf-c" inputmode="decimal"></div><div><label class="l" for="nf-f">Gorduras (g)</label><input class="f" id="nf-f" inputmode="decimal"></div></div>
@@ -814,7 +815,21 @@ const PT={
 };
 const SHARES={3:{cafe:.3,almoco:.4,jantar:.3},4:{cafe:.25,almoco:.35,lanche:.15,jantar:.25},5:{cafe:.2,almoco:.3,lanche:.15,jantar:.25,ceia:.1}};
 const UNIT={ovo:50,'pao-frances':50,'pao-integral':25,whey:15,tapioca:10};
-const UNAME={ovo:[50,'un'],'pao-frances':[50,'un'],'pao-integral':[25,'fatias'],whey:[30,'dose']};
+// medidas caseiras aproximadas: [gramas de 1 medida, singular, plural]
+const MED={arroz:[45,'colher de servir','colheres de servir'],'arroz-int':[45,'colher de servir','colheres de servir'],feijao:[85,'concha média','conchas médias'],
+ frango:[100,'filé médio','filés médios'],patinho:[100,'bife médio','bifes médios'],alcatra:[100,'bife médio','bifes médios'],'carne-moida':[25,'colher de sopa cheia','colheres de sopa cheias'],
+ tilapia:[120,'filé','filés'],salmao:[120,'posta média','postas médias'],atum:[120,'lata','latas'],ovo:[50,'ovo','ovos'],clara:[33,'clara','claras'],
+ 'pao-frances':[50,'pão','pães'],'pao-integral':[25,'fatia','fatias'],tapioca:[50,'tapioca média','tapiocas médias'],cuscuz:[100,'pedaço médio','pedaços médios'],
+ aveia:[15,'colher de sopa','colheres de sopa'],granola:[12,'colher de sopa','colheres de sopa'],macarrao:[110,'pegador','pegadores'],
+ 'batata-doce':[150,'batata-doce média','batatas-doces médias'],batata:[130,'batata média','batatas médias'],mandioca:[70,'pedaço médio','pedaços médios'],
+ banana:[90,'banana','bananas'],maca:[130,'maçã média','maçãs médias'],mamao:[150,'fatia média','fatias médias'],morango:[12,'morango','morangos'],abacate:[30,'colher de sopa','colheres de sopa'],
+ brocolis:[20,'ramo','ramos'],alface:[10,'folha','folhas'],tomate:[100,'tomate médio','tomates médios'],leite:[200,'copo (200 ml)','copos (200 ml)'],'leite-desn':[200,'copo (200 ml)','copos (200 ml)'],
+ iogurte:[170,'pote','potes'],whey:[30,'dose','doses'],mussarela:[15,'fatia','fatias'],requeijao:[15,'colher de sopa','colheres de sopa'],'pasta-amendoim':[15,'colher de sopa','colheres de sopa'],
+ castanha:[4,'castanha','castanhas'],azeite:[8,'colher de sopa','colheres de sopa'],tofu:[50,'fatia grossa','fatias grossas'],'grao-de-bico':[45,'colher de servir','colheres de servir'],
+ lentilha:[85,'concha média','conchas médias'],chocolate:[25,'barrinha','barrinhas']};
+// arredonda para meia medida: "2 ½ colheres de servir"
+function medTxt(id,g){const m=MED[id];if(!m||!(g>0))return'';let r=Math.round(g/m[0]*2)/2;if(r<.5)r=.5;const w=Math.floor(r),h=r%1?'½':'';return`${w?w+(h?' ':''):''}${h} ${r>1?m[2]:m[1]}`}
+const medByName=(n,g)=>{const f=FOODS.find(x=>x.n===n);return f?medTxt(f.id,g):''};
 const MAXG={ovo:250,whey:60,azeite:15,arroz:500,'arroz-int':500,abacate:150,mussarela:60,requeijao:40,iogurte:300,tofu:300,'pasta-amendoim':40,castanha:30,'pao-frances':200,'pao-integral':150,granola:80,aveia:100,tapioca:120};
 const RMAX={p:300,c:500,f:30};
 function planCfg(){const c=Object.assign({meals:4,rs:[],picks:{}},clone(S.prof.plan||{}));if(!SHARES[c.meals])c.meals=4;return c}
@@ -866,7 +881,6 @@ function planHTML(){
  const c=planCfg(),plan=buildPlan(c),P=S.prof,T={k:0,p:0,c:0,f:0};
  for(const m of plan)for(const it of m.items){const x=itMac(it);T.k+=x.k;T.p+=x.p;T.c+=x.c;T.f+=x.f}
  const box=(n,v,g,u,col)=>`<div><b style="color:${col}">${fmt(v)}${u}</b><small>${n} · meta ${fmt(g)}${u}</small></div>`;
- const un=it=>{const x=UNAME[it.id];return x?` · ≈ ${String(Math.round(it.g/x[0]*10)/10).replace('.',',')} ${x[1]}`:''};
  return`<button class="btn ghost sm" style="margin-top:14px" data-a="go" data-v="dieta">${I.left}Dieta</button>
  <h2>Cardápio sugerido</h2>
  <div class="card"><div class="res" style="grid-template-columns:repeat(2,minmax(0,1fr))">${box('Calorias',T.k,P.kcal,' kcal','var(--ink)')}${box('Proteína',T.p,P.p,' g','var(--ac)')}${box('Carboidratos',T.c,P.c,' g','var(--blue)')}${box('Gorduras',T.f,P.f,' g','#c88a00')}</div>
@@ -875,10 +889,10 @@ function planHTML(){
  <div class="card"><b>Refeições por dia</b><div class="chips">${[3,4,5].map(n=>`<button class="chip" data-a="pl-meals" data-v="${n}" aria-pressed="${c.meals===n}">${n} refeições</button>`).join('')}</div>
   <b>Restrições</b><div class="chips">${RESTR.map(r=>`<button class="chip" data-a="pl-rs" data-v="${r[0]}" aria-pressed="${c.rs.includes(r[0])}">${r[1]}</button>`).join('')}</div></div>
  ${plan.map(m=>{const mk=m.items.reduce((a,it)=>a+itMac(it).k,0);return`<div class="card"><div class="meal"><h3>${MEALS.find(x=>x.id===m.meal).n}</h3><small>${fmt(mk)} kcal</small></div>
-  ${m.items.map(it=>{const x=itMac(it);return`<div class="it"><div class="info"><div>${esc(x.n)}</div><small>${fmt(it.g)} g${un(it)} · P ${fmt(x.p)} · C ${fmt(x.c)} · G ${fmt(x.f)}</small></div><span class="k">${fmt(x.k)} kcal</span>${it.role&&planOpts(m.meal,it.role,c).length>1?`<button class="xs" data-a="pl-swap" data-m="${m.meal}" data-r="${it.role}" aria-label="Trocar ${esc(x.n)}" title="Trocar">${I.swap}</button>`:'<span style="width:44px"></span>'}</div>`}).join('')}</div>`}).join('')}
+  ${m.items.map(it=>{const x=itMac(it);return`<div class="it"><div class="info"><div>${esc(x.n)}</div>${medTxt(it.id,it.g)?`<div class="med">${medTxt(it.id,it.g)}</div>`:''}<small>${fmt(it.g)} g · P ${fmt(x.p)} · C ${fmt(x.c)} · G ${fmt(x.f)}</small></div><span class="k">${fmt(x.k)} kcal</span>${it.role&&planOpts(m.meal,it.role,c).length>1?`<button class="xs" data-a="pl-swap" data-m="${m.meal}" data-r="${it.role}" aria-label="Trocar ${esc(x.n)}" title="Trocar">${I.swap}</button>`:'<span style="width:44px"></span>'}</div>`}).join('')}</div>`}).join('')}
  <div class="row" style="margin-top:12px"><button class="btn" data-a="pl-shuffle">${I.swap}Sortear outro</button><button class="btn pri" data-a="pl-use">${delArm==='pl-use'?'Toque de novo para substituir':'Usar no diário de hoje'}</button></div>
  ${delArm==='pl-use'?'<p class="note" style="color:var(--ac);font-weight:600">Hoje já tem alimentos nessas refeições. Usar o cardápio troca o que está nelas.</p>':''}
- <p class="note">Sugestão automática feita a partir das suas metas e de uma tabela com valores aproximados. Não substitui a orientação de um nutricionista, principalmente em caso de doença, gestação ou restrição alimentar séria. Ajuste as quantidades ao seu gosto e à sua fome.</p>`;
+ <p class="note">As medidas caseiras (colher, concha, fatia) são aproximadas; se puder, confira na balança nas primeiras vezes. Sugestão automática feita a partir das suas metas e de uma tabela com valores aproximados. Não substitui a orientação de um nutricionista, principalmente em caso de doença, gestação ou restrição alimentar séria. Ajuste as quantidades ao seu gosto e à sua fome.</p>`;
 }
 const planActions={
  'pl-meals':b=>{const c=planCfg();c.meals=+b.dataset.v;delArm=null;savePlan(c)},
@@ -1021,7 +1035,7 @@ document.addEventListener('input',ev=>{
  else if(t.id==='lv-name'&&S.active){S.active.name=t.value;saveActive()}
  else if(t.id==='pk-q'){S.pick.q=t.value;drawPicker(1)}
  else if(t.id==='fd-q'){S.food.q=t.value;S.food.sel=null;S.food.newF=false;drawFood(1)}
- else if(t.id==='fd-g'){S.food.g=num(t.value);const x=S.food.sel,q=S.food.g/100;$('#fd-prev').innerHTML=`<span><b>${fmt(x.k*q)}</b> kcal</span><span>P <b>${fmt(x.p*q)}</b></span><span>C <b>${fmt(x.c*q)}</b></span><span>G <b>${fmt(x.f*q)}</b></span>`}
+ else if(t.id==='fd-g'){S.food.g=num(t.value);const x=S.food.sel,q=S.food.g/100;$('#fd-prev').innerHTML=`${medByName(x.n,S.food.g)?`<span>≈ <b>${medByName(x.n,S.food.g)}</b></span>`:''}<span><b>${fmt(x.k*q)}</b> kcal</span><span>P <b>${fmt(x.p*q)}</b></span><span>C <b>${fmt(x.c*q)}</b></span><span>G <b>${fmt(x.f*q)}</b></span>`}
 });
 document.addEventListener('change',ev=>{
  const t=ev.target;
@@ -1272,7 +1286,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=9;
+const APP_V=10;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
