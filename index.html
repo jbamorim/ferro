@@ -363,7 +363,11 @@ const isCardio=id=>exById(id).m==='Cardio';
 const isWork=s=>s.done&&s.t!=='w'&&s.t!=='p';
 const setTxt=(id,s)=>isCardio(id)?`${fmt(num(s.min))} min${num(s.km)?' · '+String(num(s.km)).replace('.',',')+' km':''}`:`${s.t&&s.t!=='n'?s.t.toUpperCase()+' ':''}${num(s.kg)}×${num(s.r)}`;
 function newSets(id,n){const prev=lastSets(id),c=isCardio(id);n=c?1:n||(prev?prev.length:3);return Array.from({length:n},(_,j)=>{const o=c?{km:'',min:'',done:false}:{kg:'',r:'',done:false};const t=prev&&prev[j]&&prev[j].t;if(t)o.t=t;return o})}
-const allFoods=()=>(S.prof.customFoods||[]).concat(FOODS);
+// Tabela TACO (UNICAMP, 4ª ed.): 591 alimentos, carregada na primeira busca e guardada para usar offline
+let TACO=null,tacoP=null;
+function loadTaco(){if(TACO||tacoP)return tacoP;tacoP=fetch('taco.json').then(r=>r.json()).then(a=>{TACO=a.map(([id,n,k,p,c,f])=>({id:'t'+id,n,k,p,c,f,taco:1}));if(S.food&&!S.food.sel&&!S.food.newF&&!S.food.scan&&$('#fd-body'))drawFood(1)}).catch(e=>{console.error(e);tacoP=null});return tacoP}
+const allFoods=()=>(S.prof.customFoods||[]).concat(FOODS,TACO||[]);
+const normTxt=t=>t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[,()/]/g,' ');
 const wList=()=>Object.entries(S.w).map(([id,w])=>({...w,id})).sort((a,b)=>a.start-b.start);
 function dayTot(d){let k=0,p=0,c=0,f=0;for(const m of MEALS)for(const it of (d&&d.meals&&d.meals[m.id])||[]){const q=it.g/100;k+=it.k*q;p+=it.p*q;c+=it.c*q;f+=it.f*q}return{k,p,c,f,water:(d&&d.water)||0}}
 function flags(k){const t=dayTot(S.d[k]);const P=S.prof;const lg=t.k>0;return{logged:lg||t.water>0,prot:lg&&t.p>=P.p*.95,kcal:lg&&Math.abs(t.k-P.kcal)<=P.kcal*.1,water:t.water>=P.water,t}}
@@ -834,7 +838,7 @@ async function lookupBarcode(code){
   F.scan=false;F.sel=x;F.g=x.sv||100;drawFood(1);
  }catch(e){console.error(e);if(S.food===F){toast('Sem internet para buscar o produto agora.');const m=$('#bc-msg');if(m)m.textContent='Sem internet. Tente de novo ou use "Criar alimento".'}}
 }
-function openFood(meal){S.food={meal,q:'',sel:null,g:100,newF:false};drawFood()}
+function openFood(meal){S.food={meal,q:'',sel:null,g:100,newF:false};loadTaco();drawFood()}
 function drawFood(keepQ){
  const F=S.food;
  if(!keepQ)openSheet(`<div class="shead"><h2>${MEALS.find(m=>m.id===F.meal).n}</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
@@ -856,10 +860,14 @@ function drawFood(keepQ){
   <p class="note">Dados do Open Food Facts, base aberta e colaborativa. Confira com o rótulo, principalmente se algo parecer estranho.</p></div>`;setTimeout(startScan,50);return}
  const q=F.q.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
  const recent=[];if(!q){for(const k of Object.keys(S.d).sort().reverse().slice(0,10))for(const m of MEALS)for(const it of (S.d[k].meals&&S.d[k].meals[m.id])||[])if(!recent.find(r=>r.n===it.n))recent.push({id:'rec',n:it.n,k:it.k,p:it.p,c:it.c,f:it.f,g:it.g})}
- const list=allFoods().filter(x=>!q||x.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(q));
- const row=(x,i,src)=>`<button class="pick" data-a="fd-pick" data-src="${src}" data-i="${i}"><span class="info"><div>${esc(x.n)}</div><small>${fmt(x.k)} kcal · P ${x.p} · C ${x.c} · G ${x.f} por 100 g${x.g?` · última vez ${fmt(x.g)} g`:''}</small></span></button>`;
+ // busca por palavras em qualquer ordem: "frango grelhado" acha "Frango, peito, sem pele, grelhado"
+ const toks=normTxt(q).split(/\s+/).filter(Boolean);
+ let list=!toks.length?allFoods().filter(x=>!x.taco):allFoods().filter(x=>{const n=normTxt(x.n);return toks.every(t=>n.includes(t))});
+ if(toks.length){const st=x=>normTxt(x.n).startsWith(toks[0])?0:1;list=list.map((x,i)=>[x,i]).sort((a,b)=>st(a[0])-st(b[0])||a[1]-b[1]).map(a=>a[0])}
+ const more=list.length>80;list=list.slice(0,80);
+ const row=(x,i,src)=>`<button class="pick" data-a="fd-pick" data-src="${src}" data-i="${i}"><span class="info"><div>${esc(x.n)}</div><small>${fmt(x.k)} kcal · P ${x.p} · C ${x.c} · G ${x.f} por 100 g${x.g?` · última vez ${fmt(x.g)} g`:''}${x.taco?' · TACO':''}</small></span></button>`;
  F._rec=recent.slice(0,6);F._list=list;
- b.innerHTML=`<button class="btn wide" data-a="bc-open" style="margin-top:10px">${I.camera}Ler código de barras</button>`+(F._rec.length?`<h3 style="margin:10px 0 4px">Recentes</h3>`+F._rec.map((x,i)=>row(x,i,'rec')).join('')+`<h3 style="margin:14px 0 4px">Todos</h3>`:'')+list.map((x,i)=>row(x,i,'all')).join('')+`<button class="btn ghost wide" data-a="nf-open">${I.plus}Criar alimento</button>`;
+ b.innerHTML=`<button class="btn wide" data-a="bc-open" style="margin-top:10px">${I.camera}Ler código de barras</button>`+(F._rec.length?`<h3 style="margin:10px 0 4px">Recentes</h3>`+F._rec.map((x,i)=>row(x,i,'rec')).join('')+`<h3 style="margin:14px 0 4px">Todos</h3>`:'')+(!toks.length?`<p class="note">${TACO?`Digite para buscar também entre os ${TACO.length} alimentos da tabela TACO.`:'Carregando a tabela TACO…'}</p>`:'')+list.map((x,i)=>row(x,i,'all')).join('')+(more?'<p class="note">Mostrando os 80 primeiros. Digite mais palavras para filtrar.</p>':'')+(toks.length&&!list.length?'<p class="note">Nada encontrado. Tente outra palavra ou crie o alimento.</p>':'')+`<button class="btn ghost wide" data-a="nf-open">${I.plus}Criar alimento</button>`;
 }
 
 /* ---------- Calculadora ---------- */
@@ -1560,7 +1568,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=16;
+const APP_V=17;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
