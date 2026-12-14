@@ -247,7 +247,7 @@ const A={
  'nt-pub':async()=>{const title=$('#nt-t').value.trim().slice(0,60),text=$('#nt-x').value.trim().slice(0,600),until=$('#nt-u').value||'';
   S.draft={title,text,until};if(!title||!text){toast('Escreva o título e a mensagem.');return}
   const n={id:'n'+Date.now().toString(36),title,text,until,ts:Date.now()};
-  try{await setDoc(doc(fs,'config','notice'),n);S.notice=n;S.draft=null;toast('Aviso publicado.')}catch(e){console.error(e);toast('Não foi possível publicar. Confira as regras do Firebase.')}render()},
+  try{await setDoc(doc(fs,'config','notice'),n);S.notice=n;S.draft=null;toast('Aviso publicado.')}catch(e){console.error(e);toast('Não foi possível publicar ('+(e&&e.code||'erro')+'). Confira as regras do Firebase.')}render()},
  'nt-del':async()=>{if(!arm('nt-del'))return;try{await deleteDoc(doc(fs,'config','notice'));S.notice=null;toast('Aviso tirado do ar.')}catch(e){toast('Não foi possível.')}render()},
  'err-open':b=>{const g=errGroups()[+b.dataset.i];S.errOpen=S.errOpen===g.k?null:g.k;render()},
  'err-del':async b=>{const i=+b.dataset.i;if(!arm('err-'+i))return;const g=errGroups()[i];
