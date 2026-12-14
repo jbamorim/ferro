@@ -125,7 +125,7 @@ label.l{display:block;font-size:14px;font-weight:600;margin:12px 0 4px;color:var
 .exh{display:flex;align-items:flex-start;gap:8px}
 .exh .info{flex:1}
 .ib{border:0;background:var(--sf2);border-radius:10px;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;flex:none}
-.ib svg{width:20px;height:20px}
+.ib svg,.btn svg{width:20px;height:20px}
 .sets{margin-top:10px}
 .set,.seth{display:grid;grid-template-columns:30px minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) 48px;gap:8px;align-items:center;padding:4px 0}
 .seth{font-size:12.5px;font-weight:700;color:var(--mute)}
@@ -137,6 +137,7 @@ label.l{display:block;font-size:14px;font-weight:600;margin:12px 0 4px;color:var
 .bar.lo i{background:#e0a100}.bar.ok i{background:var(--ok)}.bar.hi i{background:var(--blue)}
 .card.ex{scroll-margin-top:200px}.card.ex.ss{border-left:5px solid var(--blue)}.ssl{display:inline-block;background:var(--blue);color:#fff;font-weight:700;font-size:12px;border-radius:6px;padding:1px 7px;margin-bottom:4px}
 .sslink{display:flex;justify-content:center;margin:6px 0 -4px}.sslink button{border:1px dashed var(--line);background:none;color:var(--mute);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;display:inline-flex;gap:6px;align-items:center;min-height:36px}.sslink button.on{border:1px solid var(--blue);color:var(--blue)}.sslink svg{width:16px;height:16px}
+.plviz{display:flex;align-items:center;justify-content:center;gap:2px;min-height:110px;margin:4px 0}.plviz i{width:13px;border-radius:3px;border:1px solid #0003;display:block}.plviz b{width:90px;height:8px;background:var(--mute);border-radius:4px;margin:0 3px}
 .stl{width:34px;text-align:center;font:800 22px/1 var(--hd);flex:none;display:flex;justify-content:center}.stl svg{width:22px;height:22px}
 .cardio{margin-top:10px}.cron{display:flex;align-items:center;gap:12px;background:var(--sf2);border-radius:14px;padding:10px 12px}.cron b{font:800 38px/1 var(--hd);flex:1;font-variant-numeric:tabular-nums}.cron.on b{color:var(--ac)}.cardio .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.cardio .done-b{background:var(--ok);color:#fff;border-color:var(--ok)}
 body.kb nav.bot{display:none!important}body.kb #rest{bottom:calc(8px + env(safe-area-inset-bottom))}
@@ -517,7 +518,7 @@ function treinoHTML(){
   <button class="btn pri sm" data-a="rt-start" data-id="${r.id}">Iniciar</button></div>`;
  return seg+`
  ${S.active?`<button class="btn pri wide" data-a="go" data-v="live">Voltar ao treino em andamento</button>`:`<button class="btn pri wide" data-a="start-empty">${I.plus}Começar treino vazio</button>`}
- <button class="btn blue wide" data-a="go" data-v="gerar">${I.lift}Montar treino para mim</button>
+ <div class="row"><button class="btn blue" data-a="go" data-v="gerar">${I.lift}Montar treino</button><button class="btn ghost" data-a="plc-open">${PLATE_I}Anilhas</button></div>
  <h2>Minhas rotinas</h2>
  ${R.length?R.map(r=>rcard(r)).join(''):`<div class="card empty">Nenhuma rotina ainda. Crie a sua ou copie um modelo abaixo.</div>`}
  <button class="btn ghost wide" data-a="rt-new">${I.plus}Nova rotina</button>
@@ -603,6 +604,37 @@ function ssFix(L){for(let i=0;i<L.length;i++){const e=L[i];if(e.ss&&!((L[i-1]&&L
 function ssInfo(L){const o=[];let g=-1,ch=0;for(let i=0;i<L.length;i++){const e=L[i];if(!e.ss){o.push(null);continue}if(!(L[i-1]&&L[i-1].ss===e.ss)){g=ch++;}let n=0,k=i;while(k>0&&L[k-1].ss===e.ss)k--;const st=k;while(L[k]&&L[k].ss===e.ss){k++;n++}o.push({L:'ABCDEFGH'[g]||'?',pos:i-st+1,n,last:i===st+n-1,next:i<st+n-1?i+1:null,first:st})}return o}
 const ssName=n=>n===2?'Bi-set':n===3?'Tri-set':'Superset';
 function ssToggle(L,i){const a=L[i],b=L[i+1];if(!a||!b)return;if(a.ss&&a.ss===b.ss){const g=a.ss,nw='s'+uidGen();for(let k=i+1;k<L.length&&L[k].ss===g;k++)L[k].ss=nw}else{const g=a.ss||b.ss||'s'+uidGen(),old=b.ss;a.ss=g;for(let k=i+1;k<L.length&&(k===i+1||(old&&L[k].ss===old));k++)L[k].ss=g}ssFix(L)}
+/* calculadora de anilhas */
+const PLATES=[25,20,15,10,5,2.5,1.25];
+const PCOL={25:'#d93a2b',20:'#2f63d6',15:'#e0b400',10:'#1f9a52',5:'#e9e9e6',2.5:'#c0392b',1.25:'#9aa0a6'};
+const PLATE_I='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h20"/><rect x="5" y="5" width="3" height="14" rx="1"/><rect x="16" y="5" width="3" height="14" rx="1"/><rect x="9" y="8" width="2" height="8" rx="1"/><rect x="13" y="8" width="2" height="8" rx="1"/></svg>';
+const usesPlates=id=>/barra|smith|leg press|hack|terra|stiff|agachamento livre|cavalinho|supino fechado|pêndulo/i.test(exById(id).n);
+const defBar=id=>/leg press|hack|cavalinho|pêndulo/i.test(exById(id).n)?0:20;
+function myPlates(){const p=S.prof.plates;return Array.isArray(p)&&p.length?p:[20,15,10,5,2.5,1.25]}
+function plateCalc(total,bar,av){const per=(total-bar)/2;if(per<0)return{ok:false,side:[],per:0,got:bar,short:true};const side=[];let r=per+1e-9;for(const p of av.slice().sort((a,b)=>b-a)){while(r>=p){side.push(p);r-=p}}const got=bar+2*(per-Math.max(0,r));return{ok:r<0.01,side,per,got:Math.round(got*100)/100,up:Math.round((got+2*Math.min(...av))*100)/100}}
+function openPlc(o){S.plc=Object.assign({kg:'',bar:20,i:null},o||{});drawPlc(true)}
+function drawPlc(full){
+ const c=S.plc,av=myPlates(),kg=num(c.kg),R=kg?plateCalc(kg,c.bar,av):null;
+ const res=!kg?'<p class="note">Digite o peso total que você quer na barra.</p>':R.short?`<p class="note" style="color:var(--ac);font-weight:600">O peso é menor que a barra (${kgTxt(c.bar)} kg).</p>`:
+  `<div class="plviz">${R.side.slice().reverse().map(p=>`<i style="background:${PCOL[p]};height:${34+p*3.2}px" title="${kgTxt(p)} kg"></i>`).join('')}<b></b>${R.side.map(p=>`<i style="background:${PCOL[p]};height:${34+p*3.2}px"></i>`).join('')}</div>
+  <div class="big" style="font-size:22px;margin:6px 0">${R.side.length?`Cada lado: ${R.side.map(kgTxt).join(' + ')}`:'Só a barra'}</div>
+  <p class="note" style="margin:0">${c.bar?`Barra ${kgTxt(c.bar)} kg + `:''}${kgTxt(R.per>0?R.got-c.bar:0)} kg de anilhas (${kgTxt((R.got-c.bar)/2)} kg por lado) = <b>${kgTxt(R.got)} kg</b></p>
+  ${R.ok?'':`<p class="note" style="color:var(--ac);font-weight:600">Não fecha exatamente ${kgTxt(kg)} kg com as anilhas marcadas. Mais perto: ${kgTxt(R.got)} kg ou ${kgTxt(R.up)} kg.</p>`}
+  ${c.i!=null&&S.active&&S.active.ex[c.i]?`<button class="btn pri wide" data-a="plc-use">Usar ${kgTxt(R.got)} kg nas séries que faltam</button>`:''}`;
+ if(!full&&$('#plc-res')){$('#plc-res').innerHTML=res;return}
+ openSheet(`<div class="shead"><h2>Calculadora de anilhas</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
+ ${c.name?`<p class="note" style="margin-top:0">${esc(c.name)}</p>`:''}
+ <label class="l" for="plc-kg">Peso total (kg)</label><input class="f" id="plc-kg" inputmode="decimal" value="${esc(String(c.kg).replace('.',','))}" autocomplete="off">
+ <b style="display:block;margin-top:12px">Barra</b><div class="chips">${[[20,'20 kg (olímpica)'],[15,'15 kg'],[10,'10 kg (curta / W)'],[0,'Sem barra (leg press, hack)']].map(([v,l])=>`<button class="chip" data-a="plc-bar" data-v="${v}" aria-pressed="${c.bar===v}">${l}</button>`).join('')}</div>
+ <b style="display:block">Anilhas que tem na sua academia</b><div class="chips">${PLATES.map(p=>`<button class="chip" data-a="plc-pl" data-v="${p}" aria-pressed="${av.includes(p)}">${kgTxt(p)}</button>`).join('')}</div>
+ <div id="plc-res" class="card" style="margin-top:6px">${res}</div>`);
+}
+const plcActions={
+ 'plc-open':b=>{const i=b.dataset.i;if(i==null){openPlc();return}const e=S.active.ex[+i],j=e.sets.findIndex(x=>!x.done),inp=$(`input[data-i="${i}"][data-j="${j<0?0:j}"][data-f="kg"]`);openPlc({i:+i,name:exById(e.id).n,bar:defBar(e.id),kg:num((e.sets[j<0?0:j]||{}).kg)||(inp?num(inp.placeholder):0)||''})},
+ 'plc-bar':b=>{S.plc.kg=$('#plc-kg').value;S.plc.bar=+b.dataset.v;drawPlc(true)},
+ 'plc-pl':b=>{S.plc.kg=$('#plc-kg').value;const v=+b.dataset.v,a=myPlates().slice(),k=a.indexOf(v);if(k>=0){if(a.length>1)a.splice(k,1)}else a.push(v);S.prof.plates=a.sort((x,y)=>y-x);saveProf();drawPlc(true)},
+ 'plc-use':()=>{const c=S.plc,e=S.active&&S.active.ex[c.i];if(!e)return;const R=plateCalc(num(c.kg),c.bar,myPlates());let n=0;for(const x of e.sets)if(!x.done&&x.t!=='w'&&x.t!=='p'&&x.t!=='d'){x.kg=kgTxt(R.got);n++}saveActive();closeSheet();render();toast(n?`${kgTxt(R.got)} kg em ${n} série${n>1?'s':''}.`:'Não há séries válidas pendentes.')}
+};
 function liveVol(){let v=0,n=0,c=0;for(const e of S.active.ex){const cd=isCardio(e.id);for(const s of e.sets)if(s.done){if(cd){c++;continue}n++;if(isWork(s))v+=num(s.kg)*num(s.r)}}return{v,n,c}}
 function liveHTML(){
  const a=S.active,{v,n}=liveVol(),B=bestsBefore(a.start);
@@ -612,7 +644,7 @@ function liveHTML(){
   <div class="row"><button class="btn ghost" data-a="lv-cancel">${cancelArm?'Confirmar descarte':'Descartar'}</button><button class="btn pri" data-a="lv-finish">${I.check}Finalizar</button></div></div>
  ${(()=>{const SI=ssInfo(a.ex);return a.ex.map((e,i)=>{const ex=exById(e.id),prev=lastSets(e.id,a.start)||[],b=B[e.id],si=SI[i],nx=a.ex[i+1];return`<div class="card ex${si?' ss':''}" id="lvx${i}">
   <div class="exh"><div class="info">${si?`<span class="ssl">${ssName(si.n)} ${si.L} · ${si.pos}/${si.n}</span>`:''}<h3>${esc(ex.n)}</h3><small>${e.rep?`<b style="color:var(--ink)">meta ${esc(e.rep)}</b> · `:''}${esc(ex.m)}${isCardio(e.id)?' · por tempo':b?` · recorde ${b.e1.toFixed(0)} kg 1RM`:' · primeira vez'}</small></div>
-  <button class="ib" data-a="lv-swap" data-i="${i}" aria-label="Substituir exercício" title="Substituir">${I.swap}</button>${i?`<button class="ib" data-a="lv-up" data-i="${i}" aria-label="Mover para cima">${I.up}</button>`:''}<button class="ib" data-a="lv-rmex" data-i="${i}" aria-label="Remover exercício">${I.x}</button></div>
+  ${usesPlates(e.id)?`<button class="ib" data-a="plc-open" data-i="${i}" aria-label="Calculadora de anilhas" title="Anilhas">${PLATE_I}</button>`:''}<button class="ib" data-a="lv-swap" data-i="${i}" aria-label="Substituir exercício" title="Substituir">${I.swap}</button>${i?`<button class="ib" data-a="lv-up" data-i="${i}" aria-label="Mover para cima">${I.up}</button>`:''}<button class="ib" data-a="lv-rmex" data-i="${i}" aria-label="Remover exercício">${I.x}</button></div>
   ${swapArm===i?`<p class="note" style="color:var(--ac);font-weight:600">Este exercício já tem séries feitas. Toque de novo em substituir para trocar e apagar essas séries.</p>`:''}
   ${isCardio(e.id)?cardioHTML(e,i,prev):`${i===0&&!S.prof.stSeen?`<p class="note" style="margin:6px 0 0">Toque no número da série para marcar aquecimento, preparação, falha ou drop set.</p>`:''}
   ${(()=>{const c=isCardio(e.id),A1=c?'km':'kg',A2=c?'min':'reps',F1=c?'km':'kg',F2=c?'min':'r';let k=0;const sg=c?null:suggest(e,prev),ph=(s,p,f)=>{const v=sg?sugSet(sg,s.t,e.id)[f]:null;return v!=null&&v!==''?kgTxt(v):p?num(p[f])||'':''};
@@ -1164,6 +1196,7 @@ document.addEventListener('input',ev=>{
  const t=ev.target;
  if(t.dataset.f&&S.active){const s=S.active.ex[+t.dataset.i].sets[+t.dataset.j];s[t.dataset.f]=t.value;saveActive();if(s.done){const{v}=liveVol();$('#lv-vol').textContent=fmt(v)}}
  else if(t.id==='lv-name'&&S.active){S.active.name=t.value;saveActive()}
+ else if(t.id==='plc-kg'&&S.plc){S.plc.kg=t.value;drawPlc()}
  else if(t.id==='pk-q'){S.pick.q=t.value;drawPicker(1)}
  else if(t.id==='fd-q'){S.food.q=t.value;S.food.sel=null;S.food.newF=false;drawFood(1)}
  else if(t.id==='fd-g'){S.food.g=num(t.value);const x=S.food.sel,q=S.food.g/100;$('#fd-prev').innerHTML=`${medByName(x.n,S.food.g)?`<span>≈ <b>${medByName(x.n,S.food.g)}</b></span>`:''}<span><b>${fmt(x.k*q)}</b> kcal</span><span>P <b>${fmt(x.p*q)}</b></span><span>C <b>${fmt(x.c*q)}</b></span><span>G <b>${fmt(x.f*q)}</b></span>`}
@@ -1364,7 +1397,7 @@ document.addEventListener('change',async ev=>{
 });
 const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>CODE_CH[b%CODE_CH.length]).join('');
-Object.assign(A,planActions,genActions);
+Object.assign(A,planActions,genActions,plcActions);
 Object.assign(A,{
  'calc-apply':()=>calcApply(),
  google:()=>{signInWithPopup(auth,new GoogleAuthProvider()).catch(authMsg)},
@@ -1417,7 +1450,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=13;
+const APP_V=14;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
