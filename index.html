@@ -132,6 +132,7 @@ label.l{display:block;font-size:14px;font-weight:600;margin:12px 0 4px;color:var
 .set .sn{font-weight:800;text-align:center;border:0;background:none;padding:0;min-height:44px;font-size:17px;border-radius:10px}
 .st-w{color:#e0a100}.st-p{color:#9b6bff}.st-f{color:var(--ac)}.st-d{color:var(--blue)}
 .stl{width:34px;text-align:center;font:800 22px/1 var(--hd);flex:none;display:flex;justify-content:center}.stl svg{width:22px;height:22px}
+.cardio{margin-top:10px}.cron{display:flex;align-items:center;gap:12px;background:var(--sf2);border-radius:14px;padding:10px 12px}.cron b{font:800 38px/1 var(--hd);flex:1;font-variant-numeric:tabular-nums}.cron.on b{color:var(--ac)}.cardio .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.cardio .done-b{background:var(--ok);color:#fff;border-color:var(--ok)}
 body.kb nav.bot{display:none!important}body.kb #rest{bottom:calc(8px + env(safe-area-inset-bottom))}
 .set .prev{font-size:14px;color:var(--mute)}
 .set input{width:100%;min-height:44px;border:0;border-radius:10px;background:var(--sf2);text-align:center;font-size:17px;font-weight:700}
@@ -353,7 +354,7 @@ const exById=id=>allEx().find(e=>e.id===id)||{id,n:id,m:''};
 const isCardio=id=>exById(id).m==='Cardio';
 const isWork=s=>s.done&&s.t!=='w'&&s.t!=='p';
 const setTxt=(id,s)=>isCardio(id)?`${fmt(num(s.min))} min${num(s.km)?' · '+String(num(s.km)).replace('.',',')+' km':''}`:`${s.t&&s.t!=='n'?s.t.toUpperCase()+' ':''}${num(s.kg)}×${num(s.r)}`;
-function newSets(id,n){const prev=lastSets(id),c=isCardio(id);n=n||(prev?prev.length:c?1:3);return Array.from({length:n},(_,j)=>{const o=c?{km:'',min:'',done:false}:{kg:'',r:'',done:false};const t=prev&&prev[j]&&prev[j].t;if(t)o.t=t;return o})}
+function newSets(id,n){const prev=lastSets(id),c=isCardio(id);n=c?1:n||(prev?prev.length:3);return Array.from({length:n},(_,j)=>{const o=c?{km:'',min:'',done:false}:{kg:'',r:'',done:false};const t=prev&&prev[j]&&prev[j].t;if(t)o.t=t;return o})}
 const allFoods=()=>(S.prof.customFoods||[]).concat(FOODS);
 const wList=()=>Object.entries(S.w).map(([id,w])=>({...w,id})).sort((a,b)=>a.start-b.start);
 function dayTot(d){let k=0,p=0,c=0,f=0;for(const m of MEALS)for(const it of (d&&d.meals&&d.meals[m.id])||[]){const q=it.g/100;k+=it.k*q;p+=it.p*q;c+=it.c*q;f+=it.f*q}return{k,p,c,f,water:(d&&d.water)||0}}
@@ -520,7 +521,7 @@ function histHTML(){
  return ws.map(w=>{const d=new Date(w.start),open=S.openW===w.id;return`<div class="card">
   <button data-a="w-toggle" data-id="${w.id}" style="all:unset;display:block;width:100%;cursor:pointer">
   <div class="wh"><h3>${esc(w.name)}</h3><small>${dateLbl(dkey(d))} ${pad(d.getHours())}:${pad(d.getMinutes())}</small></div>
-  <div class="stats"><span><b>${dur(w.end-w.start)}</b></span><span><b>${fmt(w.vol)}</b> kg</span><span><b>${w.ex.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0)}</b> séries</span>${w.cmin?`<span><b>${fmt(w.cmin)}</b> min cardio</span>`:''}${w.prs?`<span class="pr">${w.prs} PR</span>`:''}<span>+${w.xp} XP</span></div></button>
+  <div class="stats"><span><b>${dur(w.end-w.start)}</b></span><span><b>${fmt(w.vol)}</b> kg</span><span><b>${w.ex.filter(e=>!isCardio(e.id)).reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0)}</b> séries</span>${w.cmin?`<span><b>${fmt(w.cmin)}</b> min cardio</span>`:''}${w.prs?`<span class="pr">${w.prs} PR</span>`:''}<span>+${w.xp} XP</span></div></button>
   ${open?`<div class="det">${w.ex.map(e=>`<div><span>${esc(exById(e.id).n)}</span><span class="mute">${e.sets.filter(s=>s.done).map(s=>setTxt(e.id,s)).join(', ')||'—'}</span></div>`).join('')}
   <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-a="w-repeat" data-id="${w.id}">Repetir treino</button><button class="btn ghost sm" data-a="w-del" data-id="${w.id}">${delArm===w.id?'Toque de novo para apagar':'Apagar'}</button></div></div>`:''}
  </div>`}).join('');
@@ -559,7 +560,7 @@ function startWorkout(name,exIds,sets,rid){
  S.active={name,rid:rid||null,start:Date.now(),ex:exIds.map((id,i)=>({id,sets:newSets(id,sets&&sets[i])}))};
  saveActive(true);S.view='live';render();window.scrollTo(0,0);primeSound();keepAwake();
 }
-function liveVol(){let v=0,n=0;for(const e of S.active.ex)for(const s of e.sets)if(s.done){n++;if(isWork(s))v+=num(s.kg)*num(s.r)}return{v,n}}
+function liveVol(){let v=0,n=0,c=0;for(const e of S.active.ex){const cd=isCardio(e.id);for(const s of e.sets)if(s.done){if(cd){c++;continue}n++;if(isWork(s))v+=num(s.kg)*num(s.r)}}return{v,n,c}}
 function liveHTML(){
  const a=S.active,{v,n}=liveVol(),B=bestsBefore(a.start);
  return`<section class="live"><div class="lhead">
@@ -567,25 +568,43 @@ function liveHTML(){
   <div class="lstats"><span><b id="lv-time">0:00</b>duração</span><span><b id="lv-vol">${fmt(v)}</b>kg</span><span><b id="lv-sets">${n}</b>séries</span></div>
   <div class="row"><button class="btn ghost" data-a="lv-cancel">${cancelArm?'Confirmar descarte':'Descartar'}</button><button class="btn pri" data-a="lv-finish">${I.check}Finalizar</button></div></div>
  ${a.ex.map((e,i)=>{const ex=exById(e.id),prev=lastSets(e.id,a.start)||[],b=B[e.id];return`<div class="card ex">
-  <div class="exh"><div class="info"><h3>${esc(ex.n)}</h3><small>${esc(ex.m)}${b?` · recorde ${b.e1.toFixed(0)} kg 1RM`:' · primeira vez'}</small></div>
+  <div class="exh"><div class="info"><h3>${esc(ex.n)}</h3><small>${esc(ex.m)}${isCardio(e.id)?' · por tempo':b?` · recorde ${b.e1.toFixed(0)} kg 1RM`:' · primeira vez'}</small></div>
   <button class="ib" data-a="lv-swap" data-i="${i}" aria-label="Substituir exercício" title="Substituir">${I.swap}</button>${i?`<button class="ib" data-a="lv-up" data-i="${i}" aria-label="Mover para cima">${I.up}</button>`:''}<button class="ib" data-a="lv-rmex" data-i="${i}" aria-label="Remover exercício">${I.x}</button></div>
   ${swapArm===i?`<p class="note" style="color:var(--ac);font-weight:600">Este exercício já tem séries feitas. Toque de novo em substituir para trocar e apagar essas séries.</p>`:''}
-  ${i===0&&!S.prof.stSeen?`<p class="note" style="margin:6px 0 0">Toque no número da série para marcar aquecimento, preparação, falha ou drop set.</p>`:''}
+  ${isCardio(e.id)?cardioHTML(e,i,prev):`${i===0&&!S.prof.stSeen?`<p class="note" style="margin:6px 0 0">Toque no número da série para marcar aquecimento, preparação, falha ou drop set.</p>`:''}
   ${(()=>{const c=isCardio(e.id),A1=c?'km':'kg',A2=c?'min':'reps',F1=c?'km':'kg',F2=c?'min':'r';let k=0;
   return`<div class="sets"><div class="seth"><span>#</span><span>Anterior</span><span>${A1}</span><span>${A2}</span><span></span></div>
   ${e.sets.map((s,j)=>{const p=prev[j],t=s.t||'n',T=STYPES.find(x=>x[0]===t);if(t==='n')k++;const lab=t==='n'?k:T[1];return`<div class="set ${s.done?'done':''}"><button class="sn st-${t}" data-a="lv-stype" data-i="${i}" data-j="${j}" aria-label="Série ${j+1}: ${T[2]}. Mudar tipo">${lab}</button><span class="prev">${p?(c?`${fmt(num(p.min))} min`:`${num(p.kg)}×${num(p.r)}`):'—'}</span>
    <input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="${F1}" value="${esc(s[F1]??'')}" placeholder="${p?num(p[F1])||'':''}" aria-label="${c?'Distância':'Carga'} série ${j+1}">
    <input inputmode="${c?'decimal':'numeric'}" data-i="${i}" data-j="${j}" data-f="${F2}" value="${esc(s[F2]??'')}" placeholder="${p?num(p[F2])||'':''}" aria-label="${c?'Minutos':'Repetições'} série ${j+1}">
    <button class="chk" data-a="lv-check" data-i="${i}" data-j="${j}" aria-label="Concluir série ${j+1}" aria-pressed="${!!s.done}">${I.check}</button></div>`}).join('')}</div>`})()}
-  <div class="row" style="margin-top:8px"><button class="btn sm" data-a="lv-addset" data-i="${i}">${I.plus}Série</button>${e.sets.length>1?`<button class="btn sm ghost" data-a="lv-rmset" data-i="${i}">Remover última</button>`:''}</div>
+  <div class="row" style="margin-top:8px"><button class="btn sm" data-a="lv-addset" data-i="${i}">${I.plus}Série</button>${e.sets.length>1?`<button class="btn sm ghost" data-a="lv-rmset" data-i="${i}">Remover última</button>`:''}</div>`}
  </div>`}).join('')}
  <button class="btn wide" data-a="lv-addex">${I.plus}Adicionar exercício</button></section>`;
 }
-function tick(){const el=$('#lv-time');if(el&&S.active){const s=Math.floor((Date.now()-S.active.start)/1000);el.textContent=(s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60)}}
+/* cardio: é por tempo. Cronômetro próprio (continua contando se o app fechar) e distância opcional. */
+const crMs=e=>(e.acc||0)+(e.run?Date.now()-e.run:0);
+const clock=ms=>{const s=Math.floor(ms/1000);return(s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60)};
+const minTxt=ms=>{const m=ms/60000;return String(m>=1?Math.round(m):Math.round(m*10)/10).replace('.',',')};
+function crStop(e){e.acc=crMs(e);e.run=null;e.sets[0].min=minTxt(e.acc)}
+function cardioHTML(e,i,prev){
+ const s=e.sets[0]||(e.sets[0]={km:'',min:'',done:false}),p=prev[0],ms=crMs(e);
+ return`<div class="cardio">
+  <div class="cron${e.run?' on':''}"><b data-cr="${i}">${clock(ms)}</b>
+   ${e.run?`<button class="btn sm" data-a="cr-go" data-i="${i}">Pausar</button>`:`<button class="btn sm pri" data-a="cr-go" data-i="${i}">${ms?'Continuar':'Iniciar'}</button>`}${ms&&!e.run?`<button class="ib" data-a="cr-zero" data-i="${i}" aria-label="Zerar cronômetro">${I.x}</button>`:''}</div>
+  <div class="grid2"><div><label class="l" for="cr-m${i}">Tempo (min)</label><input class="f" id="cr-m${i}" inputmode="decimal" data-i="${i}" data-j="0" data-f="min" value="${esc(s.min??'')}" placeholder="${p?num(p.min)||'':''}"></div>
+  <div><label class="l" for="cr-k${i}">Distância (km)</label><input class="f" id="cr-k${i}" inputmode="decimal" data-i="${i}" data-j="0" data-f="km" value="${esc(s.km??'')}" placeholder="${p&&num(p.km)?num(p.km):''}"></div></div>
+  <p class="note">${p?`Última vez: ${setTxt(e.id,p)}. `:''}Use o cronômetro ou digite o tempo. A distância é opcional.</p>
+  <button class="btn wide ${s.done?'done-b':''}" data-a="cr-done" data-i="${i}" aria-pressed="${!!s.done}">${I.check}${s.done?'Cardio concluído':'Concluir cardio'}</button>
+ </div>`;
+}
+function tick(){for(const el of document.querySelectorAll('[data-cr]')){const e=S.active&&S.active.ex[+el.dataset.cr];if(e)el.textContent=clock(crMs(e))}
+ const el=$('#lv-time');if(el&&S.active){const s=Math.floor((Date.now()-S.active.start)/1000);el.textContent=(s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60)}}
 setInterval(tick,1000);
 function finishWorkout(){
- const a=S.active,{v,n}=liveVol();
- if(!n){toast('Marque pelo menos uma série como concluída.');return}
+ const a=S.active,{v,n,c}=liveVol();
+ if(!n&&!c){toast('Conclua pelo menos uma série ou um cardio.');return}
+ for(const e of a.ex)if(e.run)crStop(e);
  const B=bestsBefore(a.start),prList=[];
  const rt=a.rid&&S.prof.routines.find(x=>x.id===a.rid),plan=a.ex.map(e=>({id:e.id,sets:e.sets.length}));
  const rtChanged=rt&&JSON.stringify(rt.ex.map(e=>[e.id,e.sets]))!==JSON.stringify(plan.map(e=>[e.id,e.sets]));
@@ -605,7 +624,7 @@ function finishWorkout(){
  openSheet(`<div class="shead"><h2>Treino concluído!</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
   <div class="big">+${fmt(after.xp-before.xp)} XP</div>
   ${after.L>before.L?`<p><span class="pr">Subiu para o nível ${after.L}: ${after.title}</span></p>`:''}
-  <div class="stats" style="font-size:16px"><span><b>${dur(S.w[id].end-a.start)}</b></span><span><b>${fmt(v)}</b> kg de volume</span><span><b>${n}</b> séries</span></div>
+  <div class="stats" style="font-size:16px"><span><b>${dur(S.w[id].end-a.start)}</b></span><span><b>${fmt(v)}</b> kg de volume</span><span><b>${n}</b> séries</span>${cmin?`<span><b>${fmt(cmin)}</b> min de cardio</span>`:''}</div>
   ${prList.length?`<h3 style="margin-top:18px">Recordes pessoais</h3>${prList.map(p=>`<div class="it"><div class="info"><div>${esc(p.n)}</div></div><span class="pr">${p.v.toFixed(1).replace('.',',')} kg 1RM</span></div>`).join('')}`:''}
   ${newB.length?`<h3 style="margin-top:18px">Conquistas desbloqueadas</h3>${newB.map(b=>`<div class="it"><div class="info"><div>${b.n}</div><small>${b.d}</small></div><span class="k">+50 XP</span></div>`).join('')}`:''}
   ${rtChanged?`<div class="card" id="rt-upd-box"><b>Você mudou exercícios da rotina "${esc(rt.name)}".</b><p class="note" style="margin-top:4px">Quer que a rotina fique assim nas próximas vezes?</p><button class="btn wide" style="margin-top:8px" data-a="rt-upd">Salvar mudanças na rotina</button></div>`:''}
@@ -674,7 +693,7 @@ function drawEditor(){
  openSheet(`<div class="shead"><h2>${e.isNew?'Nova rotina':'Editar rotina'}</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
  <label class="l" for="ed-name">Nome</label><input class="f" id="ed-name" value="${esc(e.name)}" placeholder="Ex.: Treino A · Superiores">
  <h3 style="margin-top:16px">Exercícios e séries</h3>
- ${e.ex.length?e.ex.map((x,i)=>`<div class="rex"><span class="info">${esc(exById(x.id).n)}</span><span class="cnt"><button class="ib" data-a="ed-s" data-i="${i}" data-d="-1" aria-label="Menos séries">−</button><b>${x.sets}</b><button class="ib" data-a="ed-s" data-i="${i}" data-d="1" aria-label="Mais séries">+</button></span>${i?`<button class="ib" data-a="ed-up" data-i="${i}" aria-label="Mover para cima">${I.up}</button>`:''}<button class="ib" data-a="ed-rm" data-i="${i}" aria-label="Remover">${I.x}</button></div>`).join(''):'<p class="mute">Adicione exercícios à rotina.</p>'}
+ ${e.ex.length?e.ex.map((x,i)=>`<div class="rex"><span class="info">${esc(exById(x.id).n)}</span>${isCardio(x.id)?'<span class="mute" style="font-size:14px">por tempo</span>':`<span class="cnt"><button class="ib" data-a="ed-s" data-i="${i}" data-d="-1" aria-label="Menos séries">−</button><b>${x.sets}</b><button class="ib" data-a="ed-s" data-i="${i}" data-d="1" aria-label="Mais séries">+</button></span>`}${i?`<button class="ib" data-a="ed-up" data-i="${i}" aria-label="Mover para cima">${I.up}</button>`:''}<button class="ib" data-a="ed-rm" data-i="${i}" aria-label="Remover">${I.x}</button></div>`).join(''):'<p class="mute">Adicione exercícios à rotina.</p>'}
  <button class="btn wide" data-a="ed-add">${I.plus}Adicionar exercícios</button>
  <div class="row" style="margin-top:12px">${e.isNew?'':`<button class="btn ghost" data-a="ed-del">${delArm===e.id?'Confirmar exclusão':'Excluir'}</button>`}<button class="btn pri" data-a="ed-save">Salvar rotina</button></div>`);
 }
@@ -925,7 +944,7 @@ const A={
  'ed-s':b=>{const x=S.edit.ex[+b.dataset.i];x.sets=Math.max(1,Math.min(10,x.sets+ +b.dataset.d));drawEditor()},
  'ed-up':b=>{const i=+b.dataset.i,e=S.edit.ex;[e[i-1],e[i]]=[e[i],e[i-1]];drawEditor()},
  'ed-rm':b=>{S.edit.ex.splice(+b.dataset.i,1);drawEditor()},
- 'ed-add':()=>{const ed=S.edit;openPicker(ids=>{S.edit=ed;for(const id of ids)ed.ex.push({id,sets:3});drawEditor()})},
+ 'ed-add':()=>{const ed=S.edit;openPicker(ids=>{S.edit=ed;for(const id of ids)ed.ex.push({id,sets:isCardio(id)?1:3});drawEditor()})},
  'ed-save':()=>{const e=S.edit;e.name=$('#ed-name').value.trim()||'Minha rotina';if(!e.ex.length){toast('Adicione pelo menos um exercício.');return}
   const r={id:e.id,name:e.name,ex:e.ex};const i=S.prof.routines.findIndex(x=>x.id===e.id);if(i>=0)S.prof.routines[i]=r;else S.prof.routines.push(r);saveProf();closeSheet();render()},
  'ed-del':()=>{const e=S.edit;if(delArm!==e.id){delArm=e.id;drawEditor();return}delArm=null;S.prof.routines=S.prof.routines.filter(x=>x.id!==e.id);saveProf();closeSheet();render()},
@@ -945,6 +964,11 @@ const A={
  'lv-rmex':b=>{S.active.ex.splice(+b.dataset.i,1);saveActive();render()},
  'lv-up':b=>{const i=+b.dataset.i,e=S.active.ex;[e[i-1],e[i]]=[e[i],e[i-1]];saveActive();render()},
  'lv-addset':b=>{const e=S.active.ex[+b.dataset.i],l=e.sets[e.sets.length-1];e.sets.push(isCardio(e.id)?{km:l?l.km:'',min:l?l.min:'',done:false}:{kg:l?l.kg:'',r:l?l.r:'',done:false});saveActive();render()},
+ 'cr-go':b=>{const e=S.active.ex[+b.dataset.i];if(e.run)crStop(e);else{e.run=Date.now();e.sets[0].done=false;primeSound();keepAwake()}saveActive();render()},
+ 'cr-zero':b=>{const e=S.active.ex[+b.dataset.i];e.acc=0;e.run=null;saveActive();render()},
+ 'cr-done':b=>{const e=S.active.ex[+b.dataset.i],s=e.sets[0];if(s.done){s.done=false;saveActive();render();return}
+  if(e.run)crStop(e);const p=(lastSets(e.id,S.active.start)||[])[0];if(!num(s.min)&&p&&num(p.min))s.min=String(num(p.min));
+  if(!num(s.min)){toast('Use o cronômetro ou informe os minutos.');return}s.done=true;saveActive();render()},
  'lv-stype':b=>{const i=+b.dataset.i,j=+b.dataset.j,e=S.active.ex[i],cur=e.sets[j].t||'n';S.stSel={i,j};if(!S.prof.stSeen){S.prof.stSeen=true;saveProf()}
   openSheet(`<div class="shead"><h2>Tipo da série ${j+1}</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
   ${STYPES.map(t=>`<button class="pick" data-a="lv-st" data-v="${t[0]}" aria-pressed="${cur===t[0]}"><span class="stl st-${t[0]}">${t[1]}</span><span class="info"><div>${t[2]}</div><small>${t[3]}</small></span></button>`).join('')}
@@ -1248,7 +1272,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=8;
+const APP_V=9;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
