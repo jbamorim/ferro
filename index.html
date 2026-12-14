@@ -132,6 +132,9 @@ label.l{display:block;font-size:14px;font-weight:600;margin:12px 0 4px;color:var
 .set .sn{font-weight:800;text-align:center;border:0;background:none;padding:0;min-height:44px;font-size:17px;border-radius:10px}
 .st-w{color:#e0a100}.st-p{color:#9b6bff}.st-f{color:var(--ac)}.st-d{color:var(--blue)}
 .it .info .med{font-weight:700!important;color:var(--ac);font-size:15px}
+.sug{margin:8px 0 0;font-size:13.5px;color:var(--mute);background:var(--sf2);border-radius:10px;padding:8px 10px;line-height:1.35}.sug b{color:var(--ink);font-size:14.5px}.sug.up b{color:var(--ok)}.sug.down b{color:var(--ac)}
+.mv{display:grid;grid-template-columns:96px minmax(0,1fr) 70px;gap:10px;align-items:center;padding:6px 0;font-size:14px}.mv .bar{height:12px}.mv .n{text-align:right;font-weight:700}.mv small{display:block;font-size:11.5px;color:var(--mute);font-weight:500}
+.bar.lo i{background:#e0a100}.bar.ok i{background:var(--ok)}.bar.hi i{background:var(--blue)}
 .stl{width:34px;text-align:center;font:800 22px/1 var(--hd);flex:none;display:flex;justify-content:center}.stl svg{width:22px;height:22px}
 .cardio{margin-top:10px}.cron{display:flex;align-items:center;gap:12px;background:var(--sf2);border-radius:14px;padding:10px 12px}.cron b{font:800 38px/1 var(--hd);flex:1;font-variant-numeric:tabular-nums}.cron.on b{color:var(--ac)}.cardio .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.cardio .done-b{background:var(--ok);color:#fff;border-color:var(--ok)}
 body.kb nav.bot{display:none!important}body.kb #rest{bottom:calc(8px + env(safe-area-inset-bottom))}
@@ -489,6 +492,8 @@ function homeHTML(C){
  </div>
  ${S.chs.length?`<h2>Seus desafios</h2>${S.chs.filter(c=>c.end>=dkey()).slice(0,3).map(c=>`<div class="card rt"><div class="info"><h3>${esc(c.name)}</h3><p>${chStatus(c)} · ${(c.members||[]).length} participantes</p></div>${isActive(c)?`<button class="btn pri sm" data-a="ck-open" data-id="${esc(c.id)}">Check-in</button>`:''}<button class="btn sm" data-a="ch-open" data-id="${esc(c.id)}">Ver</button></div>`).join('')}`:''}
  <div class="row" style="margin-top:12px"><button class="btn ghost" data-a="go" data-v="conq">${I.trophy}Conquistas</button><button class="btn ghost" data-a="go" data-v="calc">${I.calc}Calculadora</button></div>
+ ${wList().length?(()=>{const o=muscleSets(wkStart(new Date())),low=['Peito','Costas','Pernas','Ombros','Bíceps','Tríceps'].map(m=>[m,o[m]||0]).sort((a,b)=>a[1]-b[1]).filter(x=>x[1]<6).slice(0,3),tot=Object.values(o).reduce((a,b)=>a+b,0);
+  return`<button class="card" data-a="mv-open" style="display:block;width:100%;text-align:left;color:inherit;font:inherit;border:0;cursor:pointer"><div class="wh"><h3>Séries por músculo</h3><small>ver tudo ›</small></div><p class="note" style="margin:4px 0 0">${tot} séries válidas nesta semana.${low.length?` Pouco volume até agora: <b>${low.map(x=>`${x[0]} ${x[1]}`).join(', ')}</b>.`:' Todos os grupos principais com bom volume.'}</p></button>`})():''}
  <h2>Missões da semana</h2>
  <div class="card mis">${C.mis.map(m=>{const got=m.v>=m.g;return`<div><div class="t ${got?'got':''}">${got?'✓ ':''}${m.t}<span>${m.kg?fmt(m.v)+' kg':m.v+'/'+m.g} · 75 XP</span></div><div class="bar ${got?'ok':''}"><i style="width:${Math.min(100,m.v/m.g*100)}%"></i></div></div>`}).join('')}</div>
  <h2>Check-ins</h2>
@@ -528,15 +533,27 @@ function histHTML(){
   <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-a="w-repeat" data-id="${w.id}">Repetir treino</button><button class="btn ghost sm" data-a="w-del" data-id="${w.id}">${delArm===w.id?'Toque de novo para apagar':'Apagar'}</button></div></div>`:''}
  </div>`}).join('');
 }
+const MGRP=['Peito','Costas','Pernas','Glúteos','Ombros','Bíceps','Tríceps','Panturrilha','Antebraço','Core'];
+// séries válidas (sem aquecimento e preparação) por grupo muscular, na semana que começa em ws
+function muscleSets(ws){const a=+ws,b=+addD(ws,7),o={};for(const w of wList()){if(w.start<a||w.start>=b)continue;for(const e of w.ex){if(isCardio(e.id))continue;const m=exById(e.id).m||'Outros';o[m]=(o[m]||0)+e.sets.filter(isWork).length}}return o}
+const mZone=n=>n<6?['lo','pouco']:n<10?['','ok']:n<=20?['ok','ideal']:['hi','muito'];
+function muscleHTML(){
+ const wk=S.mvW||0,ws=addD(wkStart(new Date()),-7*wk),o=muscleSets(ws),prev=muscleSets(addD(ws,-7));
+ const ms=MGRP.concat(Object.keys(o).filter(m=>!MGRP.includes(m)));
+ return`<div class="card"><div class="wh"><h3>Séries por músculo</h3><small>${dShort(dkey(ws))} a ${dShort(dkey(addD(ws,6)))}</small></div>
+ <div class="chips">${['Esta semana','Semana passada'].map((l,i)=>`<button class="chip" data-a="mv-w" data-v="${i}" aria-pressed="${wk===i}">${l}</button>`).join('')}</div>
+ ${ms.map(m=>{const n=o[m]||0,z=mZone(n),d=n-(prev[m]||0);return`<div class="mv"><span>${esc(m)}<small>${z[1]}</small></span><div class="bar ${z[0]}"><i style="width:${Math.min(100,n/20*100)}%"></i></div><span class="n">${n}<small>${d?`${d>0?'+':''}${d} vs anterior`:'= anterior'}</small></span></div>`}).join('')}
+ <p class="note">Conta só séries válidas (aquecimento e preparação ficam de fora), pelo músculo principal de cada exercício. Referência para ganhar massa: 10 a 20 séries por músculo na semana; iniciantes evoluem bem com 6 a 10.</p></div>`;
+}
 function progHTML(){
- const ids=[...new Set(wList().flatMap(w=>w.ex.filter(e=>e.sets.some(s=>s.done)).map(e=>e.id)))];
+ const ids=[...new Set(wList().flatMap(w=>w.ex.filter(e=>!isCardio(e.id)&&e.sets.some(isWork)).map(e=>e.id)))];
  if(!ids.length)return`<div class="card empty" style="margin-top:16px">Finalize um treino para ver gráficos de evolução e seus recordes.</div>`;
  if(!ids.includes(S.prog))S.prog=ids[0];
  const b=bestsBefore(Infinity);
- return`<label class="l" for="prog-ex">Exercício</label><select class="f" id="prog-ex">${ids.map(id=>`<option value="${esc(id)}" ${id===S.prog?'selected':''}>${esc(exById(id).n)}</option>`).join('')}</select>
+ return`${muscleHTML()}<label class="l" for="prog-ex">Exercício</label><select class="f" id="prog-ex">${ids.map(id=>`<option value="${esc(id)}" ${id===S.prog?'selected':''}>${esc(exById(id).n)}</option>`).join('')}</select>
  <div class="card"><div class="wh"><h3>1RM estimado</h3><small>fórmula de Epley</small></div><svg class="chart" id="pchart" data-k="prog"></svg></div>
  <h2>Recordes pessoais</h2>
- <div class="card">${ids.map(id=>`<div class="it"><div class="info"><div>${esc(exById(id).n)}</div><small>maior carga ${fmt(b[id].kg)} kg</small></div><span class="k">${b[id].e1.toFixed(1).replace('.',',')} kg 1RM</span></div>`).join('')}</div>`;
+ <div class="card">${ids.filter(id=>b[id]).map(id=>`<div class="it"><div class="info"><div>${esc(exById(id).n)}</div><small>maior carga ${fmt(b[id].kg)} kg</small></div><span class="k">${b[id].e1.toFixed(1).replace('.',',')} kg 1RM</span></div>`).join('')}</div>`;
 }
 function progPts(){
  const out=[];for(const w of wList()){const e=w.ex.find(x=>x.id===S.prog);if(!e)continue;let m=0;for(const s of e.sets)if(isWork(s))m=Math.max(m,e1(num(s.kg),num(s.r)));if(m){const d=new Date(w.start);out.push({x:d.getDate()+'/'+pad(d.getMonth()+1),y:m})}}return out;
@@ -562,6 +579,22 @@ function startWorkout(name,exIds,sets,rid,meta){
  S.active={name,rid:rid||null,start:Date.now(),ex:exIds.map((id,i)=>{const m=(meta&&meta[i])||{};let st=newSets(id,sets&&sets[i]);if(m.wu&&!isCardio(id)){st=st.filter(x=>x.t!=='w');st.unshift({kg:'',r:'',done:false,t:'w'})}const o={id,sets:st};if(m.rep)o.rep=m.rep;if(m.wu)o.wu=1;return o})};
  saveActive(true);S.view='live';render();window.scrollTo(0,0);primeSound();keepAwake();
 }
+/* sugestão de carga: progressão dupla. Bateu o topo da faixa em todas as séries → sobe a carga; senão, mesma carga e +1 rep. */
+const kgTxt=x=>String(Math.round(x*100)/100).replace('.',',');
+function repRange(e,pw){const m=/(\d+)\D+(\d+)\s*reps/.exec(e.rep||'');if(m)return[+m[1],+m[2]];const r=Math.max(...pw.map(x=>num(x.r)));return r<=5?[3,5]:r<=8?[6,8]:r<=12?[8,12]:r<=15?[12,15]:[15,20]}
+function kgStep(id,kg){return /halter/i.test(exById(id).n)?2:kg<20?1:2.5}
+const kgRound=(x,st)=>Math.max(st,Math.round(x/st)*st);
+function suggest(e,prev){
+ if(isCardio(e.id))return null;const pw=(prev||[]).filter(x=>isWork(x)&&num(x.r)>0);if(!pw.length)return null;
+ const [lo,hi]=repRange(e,pw),K=Math.max(...pw.map(x=>num(x.kg))),top=pw.filter(x=>num(x.kg)===K),rs=top.map(x=>num(x.r)),minR=Math.min(...rs),maxR=Math.max(...rs);
+ if(!K)return{kg:0,r:maxR+1,lo,hi,up:false,why:`sem carga: tente ${maxR+1} repetições`};
+ const st=kgStep(e.id,K);
+ if(minR>=hi)return{kg:K+st,r:lo,lo,hi,up:true,why:`você fez ${hi} ou mais reps em todas as séries com ${kgTxt(K)} kg. Suba ${kgTxt(st)} kg e recomece em ${lo} reps`};
+ if(maxR<lo-2)return{kg:kgRound(K*.9,st),r:lo,lo,hi,down:true,why:`ficou bem abaixo de ${lo} reps com ${kgTxt(K)} kg. Tire um pouco de carga e busque ${lo} reps`};
+ if(maxR<lo)return{kg:K,r:lo,lo,hi,why:`mantenha ${kgTxt(K)} kg e busque chegar a ${lo} reps`};
+ const r=Math.min(hi,minR+1);return{kg:K,r,lo,hi,why:`mesma carga, tente ${r} reps em todas as séries`};
+}
+function sugSet(g,t,id){const st=kgStep(id,g.kg);if(!g.kg)return{kg:'',r:g.r};if(t==='w')return{kg:kgRound(g.kg*.5,st),r:10};if(t==='p')return{kg:kgRound(g.kg*.75,st),r:Math.max(3,Math.round(g.lo/2))};if(t==='d')return{kg:kgRound(g.kg*.75,st),r:g.lo};return{kg:g.kg,r:g.r}}
 function liveVol(){let v=0,n=0,c=0;for(const e of S.active.ex){const cd=isCardio(e.id);for(const s of e.sets)if(s.done){if(cd){c++;continue}n++;if(isWork(s))v+=num(s.kg)*num(s.r)}}return{v,n,c}}
 function liveHTML(){
  const a=S.active,{v,n}=liveVol(),B=bestsBefore(a.start);
@@ -574,11 +607,11 @@ function liveHTML(){
   <button class="ib" data-a="lv-swap" data-i="${i}" aria-label="Substituir exercício" title="Substituir">${I.swap}</button>${i?`<button class="ib" data-a="lv-up" data-i="${i}" aria-label="Mover para cima">${I.up}</button>`:''}<button class="ib" data-a="lv-rmex" data-i="${i}" aria-label="Remover exercício">${I.x}</button></div>
   ${swapArm===i?`<p class="note" style="color:var(--ac);font-weight:600">Este exercício já tem séries feitas. Toque de novo em substituir para trocar e apagar essas séries.</p>`:''}
   ${isCardio(e.id)?cardioHTML(e,i,prev):`${i===0&&!S.prof.stSeen?`<p class="note" style="margin:6px 0 0">Toque no número da série para marcar aquecimento, preparação, falha ou drop set.</p>`:''}
-  ${(()=>{const c=isCardio(e.id),A1=c?'km':'kg',A2=c?'min':'reps',F1=c?'km':'kg',F2=c?'min':'r';let k=0;
-  return`<div class="sets"><div class="seth"><span>#</span><span>Anterior</span><span>${A1}</span><span>${A2}</span><span></span></div>
+  ${(()=>{const c=isCardio(e.id),A1=c?'km':'kg',A2=c?'min':'reps',F1=c?'km':'kg',F2=c?'min':'r';let k=0;const sg=c?null:suggest(e,prev),ph=(s,p,f)=>{const v=sg?sugSet(sg,s.t,e.id)[f]:null;return v!=null&&v!==''?kgTxt(v):p?num(p[f])||'':''};
+  return`${sg&&!e.sets.every(x=>x.done)?`<p class="sug ${sg.up?'up':sg.down?'down':''}"><b>${sg.up?'↑ ':sg.down?'↓ ':''}Sugestão: ${sg.kg?kgTxt(sg.kg)+' kg × ':''}${sg.r} reps</b><br>${esc(sg.why[0].toUpperCase()+sg.why.slice(1))}.</p>`:''}<div class="sets"><div class="seth"><span>#</span><span>Anterior</span><span>${A1}</span><span>${A2}</span><span></span></div>
   ${e.sets.map((s,j)=>{const p=prev[j],t=s.t||'n',T=STYPES.find(x=>x[0]===t);if(t==='n')k++;const lab=t==='n'?k:T[1];return`<div class="set ${s.done?'done':''}"><button class="sn st-${t}" data-a="lv-stype" data-i="${i}" data-j="${j}" aria-label="Série ${j+1}: ${T[2]}. Mudar tipo">${lab}</button><span class="prev">${p?(c?`${fmt(num(p.min))} min`:`${num(p.kg)}×${num(p.r)}`):'—'}</span>
-   <input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="${F1}" value="${esc(s[F1]??'')}" placeholder="${p?num(p[F1])||'':''}" aria-label="${c?'Distância':'Carga'} série ${j+1}">
-   <input inputmode="${c?'decimal':'numeric'}" data-i="${i}" data-j="${j}" data-f="${F2}" value="${esc(s[F2]??'')}" placeholder="${p?num(p[F2])||'':''}" aria-label="${c?'Minutos':'Repetições'} série ${j+1}">
+   <input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="${F1}" value="${esc(s[F1]??'')}" placeholder="${ph(s,p,F1)}" aria-label="${c?'Distância':'Carga'} série ${j+1}">
+   <input inputmode="${c?'decimal':'numeric'}" data-i="${i}" data-j="${j}" data-f="${F2}" value="${esc(s[F2]??'')}" placeholder="${ph(s,p,F2)}" aria-label="${c?'Minutos':'Repetições'} série ${j+1}">
    <button class="chk" data-a="lv-check" data-i="${i}" data-j="${j}" aria-label="Concluir série ${j+1}" aria-pressed="${!!s.done}">${I.check}</button></div>`}).join('')}</div>`})()}
   <div class="row" style="margin-top:8px"><button class="btn sm" data-a="lv-addset" data-i="${i}">${I.plus}Série</button>${e.sets.length>1?`<button class="btn sm ghost" data-a="lv-rmset" data-i="${i}">Remover última</button>`:''}</div>`}
  </div>`}).join('')}
@@ -1033,6 +1066,8 @@ function perfilHTML(){
 const A={
  go:b=>{S.view=b.dataset.v;cancelArm=false;delArm=null;if(S.view==='ch'){S.ch=null;if(unsubChk){unsubChk();unsubChk=null}}render();window.scrollTo(0,0)},
  tsub:b=>{S.tsub=b.dataset.v;render()},
+ 'mv-w':b=>{S.mvW=+b.dataset.v;render()},
+ 'mv-open':()=>{S.view='treino';S.tsub='prog';S.mvW=0;render();window.scrollTo(0,0)},
  'sheet-x':()=>closeSheet(),
  'start-empty':()=>startWorkout('Treino '+dateLbl(dkey()).toLowerCase(),[]),
  'rt-start':b=>{const id=b.dataset.id,r=S.prof.routines.find(x=>x.id===id);if(r)startWorkout(r.name,r.ex.map(e=>e.id),r.ex.map(e=>e.sets),r.id,r.ex);else{const t=TPL.find(x=>x.id===id);startWorkout(t.name,t.ex)}},
@@ -1370,7 +1405,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=11;
+const APP_V=12;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
