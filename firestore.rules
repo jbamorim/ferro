@@ -11,6 +11,23 @@ service cloud.firestore {
       allow read: if admin();
     }
 
+    // Aviso que o administrador escreve no painel e aparece uma vez no app de todos.
+    match /config/{d} {
+      allow read: if signed();
+      allow write: if admin();
+    }
+
+    // Erros do app, sem dados pessoais: qualquer logado registra; só o administrador lê e apaga.
+    match /errors/{e} {
+      allow create: if signed()
+        && request.resource.data.keys().hasOnly(['m', 'w', 'v', 'd', 'ts', 'vw'])
+        && request.resource.data.m is string && request.resource.data.m.size() <= 300
+        && request.resource.data.w is string && request.resource.data.w.size() <= 200
+        && request.resource.data.d is string && request.resource.data.d.size() <= 60
+        && request.resource.data.vw is string && request.resource.data.vw.size() <= 20;
+      allow read, delete: if admin();
+    }
+
     // Perfil público: nome, nível, título e (se a pessoa deixar) o resumo da atividade.
     // Qualquer usuário logado lê; só o dono escreve.
     match /users/{uid} {

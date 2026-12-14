@@ -242,6 +242,7 @@ svg.chart{width:100%;height:220px;display:block}
 .wkbars{display:flex;gap:8px;align-items:flex-end;height:120px}.wkbars>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.wkbars i{width:100%;min-height:3px;border-radius:6px 6px 2px 2px;background:var(--line)}.wkbars i.ok{background:var(--ok)}.wkbars b{font-size:13px;margin-top:4px}.wkbars small{font-size:11px;color:var(--mute);min-height:14px}
 .bdg.mini .bd{padding:10px}.bdg.mini .bd:not(.got){opacity:.45;filter:grayscale(1)}
 .avb{padding:0;border:0;background:none;border-radius:50%;cursor:pointer}
+.notice-tx{font-size:16px;line-height:1.5;white-space:normal}
 .rk>div{display:flex;align-items:center;gap:10px;padding:10px 6px;border-top:1px solid var(--line)}.rk>div:first-child{border-top:0}
 .rk .info{flex:1}.rk .wh{margin-bottom:5px}.rk .wh b{white-space:nowrap}
 .rk .me{background:var(--acs);border-radius:12px}
@@ -284,6 +285,24 @@ import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,do
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
+/* Registro de erros: manda para o painel só a mensagem, onde aconteceu, versão do app e tipo de aparelho.
+   Nada de nome, e-mail ou dados de treino. No máximo 5 por vez que o app é aberto, sem repetir. */
+const errSent=new Set();let errQ=[];
+const devTxt=()=>{const u=navigator.userAgent;const os=/iPhone|iPad|iPod/.test(u)?'iPhone/iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS/.test(u)?'Mac':/Linux/.test(u)?'Linux':'Outro';
+ const br=/EdgA?\//.test(u)?'Edge':/SamsungBrowser/.test(u)?'Samsung':/CriOS|Chrome\//.test(u)?'Chrome':/FxiOS|Firefox\//.test(u)?'Firefox':/Safari\//.test(u)?'Safari':'Outro';
+ const pwa=matchMedia('(display-mode: standalone)').matches||navigator.standalone?' · instalado':'';return`${os} · ${br}${pwa}`};
+const errTxt=a=>a&&a.code&&a.message?`${a.code}: ${a.message}`:a instanceof Error?a.message:typeof a==='object'?(()=>{try{return JSON.stringify(a)}catch(e){return String(a)}})():String(a);
+function reportErr(m,where){
+ try{m=String(m||'').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,'(e-mail)').slice(0,300);if(!m||errSent.has(m)||errSent.size>=5)return;errSent.add(m);
+  // (variáveis do app podem ainda não existir se o erro for logo na abertura)
+  const g=f=>{try{return f()}catch(x){return undefined}};
+  const e={m,w:String(where||'').slice(0,200),v:g(()=>APP_V)||0,d:devTxt(),ts:Date.now(),vw:String(g(()=>S.view)||'').slice(0,20)};
+  if(g(()=>fs&&auth&&auth.currentUser))setDoc(doc(collection(fs,'errors')),e).catch(()=>{});else errQ.push(e)}catch(x){}
+}
+const flushErr=()=>{if(!fs||!auth||!auth.currentUser)return;const q=errQ;errQ=[];for(const e of q)setDoc(doc(collection(fs,'errors')),e).catch(()=>{})};
+addEventListener('error',ev=>reportErr(ev.message,(ev.filename||'').split('/').pop()+':'+ev.lineno+':'+ev.colno));
+addEventListener('unhandledrejection',ev=>reportErr(errTxt(ev.reason),'promessa'));
+{const ce=console.error.bind(console);console.error=(...a)=>{ce(...a);reportErr(a.map(errTxt).join(' '),'console')}}
 const dkey=(dt=new Date())=>dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
 const parseD=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const addD=(dt,n)=>{const x=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate());x.setDate(x.getDate()+n);return x};
@@ -1644,7 +1663,7 @@ function perfilHTML(){
 
 /* ---------- eventos ---------- */
 const A={
- go:b=>{S.view=b.dataset.v;cancelArm=false;delArm=null;if(S.view==='ch'){S.ch=null;if(unsubChk){unsubChk();unsubChk=null}if(socTab()==='amigos')refreshUsers(friendIds())}render();window.scrollTo(0,0)},
+ go:b=>{S.view=b.dataset.v;cancelArm=false;delArm=null;if(S.notice&&S.view==='home'&&$('#sheet').hidden)setTimeout(()=>S.notice&&$('#sheet').hidden&&showNotice(S.notice),300);if(S.view==='ch'){S.ch=null;if(unsubChk){unsubChk();unsubChk=null}if(socTab()==='amigos')refreshUsers(friendIds())}render();window.scrollTo(0,0)},
  tsub:b=>{S.tsub=b.dataset.v;render()},
  'mv-w':b=>{S.mvW=+b.dataset.v;render()},
  'mv-open':()=>{S.view='treino';S.tsub='prog';S.mvW=0;render();window.scrollTo(0,0)},
@@ -1832,12 +1851,12 @@ function listen(){
   const w={},d={};let prof=null,act=null;
   snap.forEach(ds=>{const x=ds.data(),id=ds.id;if(id==='profile')prof=x;else if(id==='active')act=x;else if(id.startsWith('w-'))w[id]=x;else if(id.startsWith('d-'))d[id.slice(2)]=x});
   const sig=JSON.stringify([w,d,prof,act]);if(sig===lastSig&&loaded){return}
-  if(!snap.metadata.fromCache&&!loaded&&sig===lastSig){loaded=true;checkMigration(snap.empty);syncPublic();if(pendingJoin&&$('#sheet').hidden)openJoin(pendingJoin);return}
+  if(!snap.metadata.fromCache&&!loaded&&sig===lastSig){loaded=true;checkMigration(snap.empty);syncPublic();checkNotice();flushErr();if(pendingJoin&&$('#sheet').hidden)openJoin(pendingJoin);return}
   lastSig=sig;
   S.w=w;S.d=d;S.prof=Object.assign(defProf(),prof||{});
   if(!S.prof.name&&S.user.name)S.prof.name=S.user.name;
   if(act&&act.start&&!S.active&&Date.now()-finishedAt>20000){S.active=act;LS.set(actKey(),S.active)}
-  if(!snap.metadata.fromCache&&!loaded){loaded=true;checkMigration(snap.empty);syncPublic();if(pendingJoin&&$('#sheet').hidden)openJoin(pendingJoin)}
+  if(!snap.metadata.fromCache&&!loaded){loaded=true;checkMigration(snap.empty);syncPublic();checkNotice();flushErr();if(pendingJoin&&$('#sheet').hidden)openJoin(pendingJoin)}
   cacheLocal();
   if(S.view==='live'||typing()||!$('#sheet').hidden){drawHead(compute());return}
   render();
@@ -2004,6 +2023,23 @@ async function deleteAccount(){
  }catch(e){console.error(e);msg('Algo deu errado no meio do caminho. Parte dos dados pode já ter sido apagada. Tente de novo para terminar.');if(btn)btn.disabled=false}
 }
 const delActions={'del-open':()=>openDelAcc(),'del-go':()=>deleteAccount()};
+
+/* ---------- Aviso do administrador (aparece uma vez para cada pessoa) ---------- */
+let noticeTry=0;
+async function checkNotice(){
+ if(Date.now()-noticeTry<6e4)return;noticeTry=Date.now();
+ try{const s=await getDoc(doc(fs,'config','notice'));if(!s.exists())return;const n=s.data();
+  if(!n||!n.id||LS.get('ferro.noticeSeen')===n.id||(n.until&&n.until<dkey()))return;
+  // não atrapalha quem está no meio do treino ou com outra janela aberta
+  if(S.view==='live'||!$('#sheet').hidden||pendingJoin){S.notice=n;return}
+  showNotice(n)}catch(e){}
+}
+function showNotice(n){
+ LS.set('ferro.noticeSeen',n.id);S.notice=null;
+ openSheet(`<div class="shead"><h2>${esc(n.title||'Aviso')}</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
+ <div class="notice-tx">${esc(n.text||'').replace(/\n/g,'<br>')}</div>
+ <button class="btn pri wide" style="margin-top:16px" data-a="sheet-x">Entendi</button>`);
+}
 
 /* ---------- Social: amigos ---------- */
 const socTab=()=>LS.get('ferro.socTab')==='desafios'?'desafios':'amigos';
@@ -2243,7 +2279,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=31;
+const APP_V=32;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 

@@ -56,7 +56,7 @@ label{font-weight:600;font-size:13px}
 import {FB_CONFIG} from './firebase-config.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,doc,collection,getDoc,getDocs,deleteDoc,updateDoc,query,orderBy,limit,arrayRemove,getCountFromServer} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,doc,collection,getDoc,getDocs,setDoc,deleteDoc,updateDoc,query,orderBy,limit,arrayRemove,getCountFromServer} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const app=initializeApp(FB_CONFIG),auth=getAuth(app),fs=getFirestore(app);
 const $=s=>document.querySelector(s);
@@ -73,7 +73,7 @@ let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;cl
 const BADGES={b1:'Primeiro treino',b10:'Constância',b50:'Viciado em ferro',b100:'Centurião',pr1:'Novo recorde',pr25:'Quebra-recordes',t10:'10 toneladas',t100:'100 toneladas',big:'Dia pesado',wk1:'Semana perfeita',wk4:'Mês sem falhar',prot7:'Proteína em dia',h2o7:'Hidratado',early:'Madrugador',late:'Coruja',b100kg:'Clube dos 100'};
 const STALE=7;
 
-const S={tab:'geral',users:[],chs:[],stats:{},mod:null,sort:'last',arm:null};
+const S={tab:'geral',users:[],chs:[],stats:{},mod:null,sort:'last',arm:null,notice:null,errs:null,errOpen:null};
 const uName=id=>{const u=S.users.find(x=>x.id===id);return u&&u.name||'(sem nome)'};
 const isActive=c=>c.start<=dkey()&&c.end>=dkey();
 const chStatus=c=>c.end<dkey()?'Encerrado':c.start>dkey()?'Começa '+dShort(c.start):'Ativo';
@@ -106,6 +106,8 @@ async function load(){
   try{st.ck=(await getCountFromServer(collection(fs,'challenges',c.id,'checkins'))).data().count}catch(e){}
   try{const a=await getDocs(collection(fs,'challenges',c.id,'act'));for(const d of a.docs){const x=d.data();if(x.t==='like')st.like++;else if(x.t==='cm')st.cm++;st.last=Math.max(st.last,x.ts||0)}}catch(e){}
   S.stats[c.id]=st}));
+ try{const n=await getDoc(doc(fs,'config','notice'));S.notice=n.exists()?n.data():null}catch(e){S.notice=null}
+ try{const r=await getDocs(query(collection(fs,'errors'),orderBy('ts','desc'),limit(500)));S.errs=r.docs.map(d=>({id:d.id,...d.data()}))}catch(e){console.error(e);S.errs=[]}
  $('#nav').hidden=false;render();
 }
 
@@ -135,6 +137,7 @@ function geralHTML(){
   <div class="tile"><span>Desafios ativos</span><b>${act.length}</b><small>${S.chs.length} no total</small></div>
   <div class="tile"><span>Check-ins</span><b>${nf(ck)}</b><small>em todos os desafios</small></div>
  </div>
+ ${(()=>{const L=nudgeList();return L.length?`<p style="margin:14px 0 0"><button class="btn sm" data-a="tab" data-v="pessoas">${L.length} pessoa${L.length>1?'s':''} precisa${L.length>1?'m':''} de um empurrão →</button></p>`:''})()}
  <div class="grid2">
   <div><h2>Treinos do grupo por semana</h2><div class="card"><div class="bars">${W.map((w,i)=>`<div title="${w.p} pessoa(s) treinaram"><b>${w.n}</b><i style="height:${w.n/mx*100}%"></i><small>${i===7?'esta':dShort(w.k)}</small></div>`).join('')}</div>
    <p class="note" style="margin-bottom:0">Soma dos treinos de quem compartilha a atividade.</p></div></div>
@@ -146,7 +149,8 @@ function geralHTML(){
   <div><h2>Conquistas <small>% de quem compartilha</small></h2><div class="card">${Object.entries(BADGES).map(([id,n])=>[n,bc[id]||0]).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<div class="hb"><span>${esc(n)}</span><div class="t"><i style="width:${c/Math.max(1,shared.length)*100}%"></i></div><b>${shared.length?Math.round(c/shared.length*100):0}%</b></div>`).join('')}</div></div>
  </div>`;
 }
-function pessoasHTML(){
+function pessoasHTML(){return nudgeHTML()+pessoasTable()}
+function pessoasTable(){
  const U=S.users.map(u=>{const so=u.soc||{},l=so.last;return{...u,ld:l?daysAgo(l.ts):null,ln:l?l.n:'',od:u.at?daysAgo(parseD(u.at).getTime()):null,nch:S.chs.filter(c=>(c.members||[]).includes(u.id)).length}});
  const key={name:u=>u.name.toLowerCase(),lv:u=>-(+u.lv||0),last:u=>u.ld==null?1e9:u.ld,open:u=>u.od==null?1e9:u.od,n:u=>-((u.soc||{}).n||0),st:u=>-((u.soc||{}).st||0)}[S.sort]||(u=>0);
  U.sort((a,b)=>{const x=key(a),y=key(b);return x<y?-1:x>y?1:0});
@@ -159,6 +163,55 @@ function pessoasHTML(){
   <td>${u.od==null?'—':agoTxt(u.od)}</td><td>${u.v?`<span class="pill ${+u.v===latestV()?'on':''}">v${u.v}</span>`:'<span class="mute">antiga</span>'}</td></tr>`}).join('')}
  </table></div><p class="note">Vermelho: ${STALE} dias ou mais sem treinar. "Abriu o app" e "Versão" aparecem para quem já usa a versão 30 ou mais nova.</p>`;
 }
+const NUDGE_MIN=7,NUDGE_MAX=30;
+function nudgeList(){return S.users.filter(u=>u.soc&&u.soc.last).map(u=>({u,d:daysAgo(u.soc.last.ts)})).filter(x=>x.d>=NUDGE_MIN&&x.d<=NUDGE_MAX).sort((a,b)=>a.d-b.d)}
+const first=n=>String(n||'').trim().split(/\s+/)[0]||'';
+function nudgeMsg(u,d){const l=u.soc.last,ch=S.chs.filter(c=>isActive(c)&&(c.members||[]).includes(u.id));
+ return`Fala, ${first(u.name)}! 💪 Já faz ${d} dias do seu último treino no Ferro (${l.n}).${ch.length?` O desafio "${ch[0].name}" ainda está rolando.`:''} Bora voltar essa semana? 🔥`}
+function nudgeHTML(){
+ const L=nudgeList(),never=S.users.filter(u=>u.soc&&!u.soc.last);
+ return`<h2>Precisam de um empurrão <small>${L.length}</small></h2><div class="card">
+ ${L.length?`<table><tr><th>Pessoa</th><th>Último treino</th><th>Antes disso</th><th></th></tr>${L.map(({u,d})=>{const wh=u.soc.wh||[],before=wh.slice(0,-2).reduce((a,n)=>a+n,0);
+  return`<tr><td><b>${esc(u.name)}</b></td><td><span class="bad">${agoTxt(d)}</span><br><small class="mute">${esc(u.soc.last.n)}</small></td><td>${before} treino${before===1?'':'s'} nas 6 semanas anteriores</td>
+  <td style="white-space:nowrap"><button class="btn sm" data-a="nudge" data-id="${esc(u.id)}">Copiar mensagem</button></td></tr>`}).join('')}</table>
+  <p style="margin-bottom:0"><button class="btn sm" data-a="nudge-all">Copiar recado para o grupo</button></p>`:'<p class="mute" style="margin:0">Ninguém parado entre 7 e 30 dias. 🎉</p>'}
+ ${never.length?`<p class="note" style="margin-bottom:0">Ainda sem nenhum treino registrado: ${never.map(u=>esc(u.name)).join(', ')}.</p>`:''}</div>
+ <p class="note">Pessoas que pararam há ${NUDGE_MIN} a ${NUDGE_MAX} dias: é quando um chamado ainda faz diferença. A mensagem é copiada para você colar no WhatsApp.</p>`;
+}
+
+/* ---------- aviso no app ---------- */
+function avisoHTML(){
+ const n=S.notice,on=n&&(!n.until||n.until>=dkey());
+ return`<h2>Aviso no app</h2><div class="grid2"><div class="card">
+ <p class="note" style="margin-top:0">Aparece <b>uma vez</b> para cada pessoa, numa janela ao abrir o app. Publicar um aviso novo substitui o anterior.</p>
+ <label for="nt-t">Título</label><input class="f" id="nt-t" maxlength="60" placeholder="Ex.: Novidade: aba Social!" value="${esc(S.draft?S.draft.title:'')}">
+ <label for="nt-x">Mensagem</label><textarea class="f" id="nt-x" rows="6" maxlength="600" placeholder="Ex.: Agora dá para ver o último treino dos amigos na aba Social.">${esc(S.draft?S.draft.text:'')}</textarea>
+ <label for="nt-u">Mostrar até (opcional)</label><input class="f" id="nt-u" type="date" min="${dkey()}" value="${esc(S.draft?S.draft.until:'')}">
+ <button class="btn pri" data-a="nt-pub">Publicar aviso</button></div>
+ <div><div class="card"><b>Aviso atual</b>${n?`<span class="pill ${on?'on':''}" style="margin-left:8px">${on?'No ar':'Expirado'}</span>
+  <h3 style="margin:10px 0 4px">${esc(n.title)}</h3><p style="margin:0;white-space:pre-wrap">${esc(n.text)}</p>
+  <p class="note">Publicado ${agoTxt(daysAgo(n.ts))}${n.until?` · até ${dShort(n.until)}`:''}</p>
+  <button class="btn sm danger ${S.arm==='nt-del'?'armed':''}" data-a="nt-del">${S.arm==='nt-del'?'Confirmar: tirar do ar':'Tirar do ar'}</button>`:'<p class="mute">Nenhum aviso publicado.</p>'}</div>
+  <p class="note">Quem já viu o aviso não vê de novo. Quem está no meio do treino vê quando voltar ao início.</p></div></div>`;
+}
+
+/* ---------- erros do app ---------- */
+const normErr=m=>String(m||'').replace(/\b[0-9a-f]{8,}\b/gi,'…').replace(/\d{3,}/g,'…').slice(0,160);
+function errosHTML(){
+ const E=S.errs||[];if(!E.length)return`<h2>Erros do app</h2><div class="card"><p class="mute" style="margin:0">Nenhum erro registrado. 🎉</p></div><p class="note">Os erros que acontecerem no celular de cada pessoa aparecem aqui (só a mensagem, a versão e o tipo de aparelho; nada de nome ou dados de treino).</p>`;
+ const G={};for(const e of E){const k=normErr(e.m);const g=G[k]||(G[k]={k,n:0,last:0,v:new Set(),d:new Set(),w:new Set(),vw:new Set(),items:[]});g.n++;g.last=Math.max(g.last,e.ts||0);g.v.add(e.v);g.d.add(e.d);if(e.w)g.w.add(e.w);if(e.vw)g.vw.add(e.vw);g.items.push(e)}
+ const L=Object.values(G).sort((a,b)=>b.last-a.last),d7=E.filter(e=>daysAgo(e.ts)<7).length;
+ const when=ts=>{const d=new Date(ts);return`${dShort(dkey(d))} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+ return`<h2>Erros do app <small>${E.length} registro${E.length===1?'':'s'} · ${d7} nos últimos 7 dias</small></h2>
+ <div class="card tw"><table><tr><th>Erro</th><th>Vezes</th><th>Último</th><th>Versões</th><th>Aparelhos</th><th></th></tr>
+ ${L.map((g,i)=>`<tr><td style="max-width:460px"><code style="word-break:break-word">${esc(g.k)}</code>${[...g.w].length?`<br><small class="mute">${esc([...g.w].slice(0,3).join(' · '))}</small>`:''}${[...g.vw].length?`<br><small class="mute">tela: ${esc([...g.vw].join(', '))}</small>`:''}
+  ${S.errOpen===g.k?`<div style="margin-top:6px">${g.items.slice(0,20).map(e=>`<small class="mute" style="display:block">${when(e.ts)} · v${e.v} · ${esc(e.d)}</small>`).join('')}</div>`:''}</td>
+  <td><b>${g.n}</b></td><td>${agoTxt(daysAgo(g.last))}</td><td>${[...g.v].sort((a,b)=>b-a).map(v=>'v'+v).join(', ')}</td><td>${[...g.d].map(esc).join('<br>')}</td>
+  <td style="white-space:nowrap"><button class="btn sm" data-a="err-open" data-i="${i}">${S.errOpen===g.k?'Fechar':'Detalhes'}</button> <button class="btn sm danger ${S.arm==='err-'+i?'armed':''}" data-a="err-del" data-i="${i}">${S.arm==='err-'+i?'Confirmar':'Resolvido'}</button></td></tr>`).join('')}
+ </table></div><p class="note">"Resolvido" apaga os registros daquele erro. Se ele voltar a acontecer, aparece de novo. Cada aparelho manda no máximo 5 erros diferentes por vez que abre o app.</p>`;
+}
+const errGroups=()=>{const G={};for(const e of S.errs||[]){const k=normErr(e.m);(G[k]||(G[k]={k,last:0,items:[]})).items.push(e);G[k].last=Math.max(G[k].last,e.ts||0)}return Object.values(G).sort((a,b)=>b.last-a.last)};
+
 function desafiosHTML(){
  return`<h2>Desafios <small>${S.chs.length}</small></h2><div class="card tw"><table>
  <tr><th>Desafio</th><th>Dono</th><th>Pessoas</th><th>Período</th><th>Check-ins</th><th>Curtidas</th><th>Comentários</th><th>Última atividade</th><th></th></tr>
@@ -179,17 +232,29 @@ function modHTML(){
   <div class="acts">${okPhoto(k.photo)?`<button class="btn sm danger ${S.arm==='ph-'+k.id?'armed':''}" data-a="ph-del" data-id="${esc(k.id)}">${S.arm==='ph-'+k.id?'Confirmar':'Remover foto'}</button>`:''}<button class="btn sm danger ${S.arm==='ck-'+k.id?'armed':''}" data-a="ck-del" data-id="${esc(k.id)}">${S.arm==='ck-'+k.id?'Confirmar':'Apagar check-in'}</button></div></div>`}).join(''):'<p class="mute">Nenhum check-in.</p>'}</div>`;
 }
 function render(){
- $('#nav').innerHTML=[['geral','Visão geral'],['pessoas','Pessoas'],['desafios','Desafios']].map(([k,n])=>`<button data-a="tab" data-v="${k}" aria-pressed="${S.tab===k&&!S.mod}">${n}</button>`).join('')+`<button data-a="reload" title="Recarregar dados">↻</button>`;
- $('#main').innerHTML=S.mod?modHTML():S.tab==='pessoas'?pessoasHTML():S.tab==='desafios'?desafiosHTML():geralHTML();
+ const ne=(S.errs||[]).filter(e=>daysAgo(e.ts)<7).length;
+ $('#nav').innerHTML=[['geral','Visão geral'],['pessoas','Pessoas'],['desafios','Desafios'],['aviso','Aviso no app'],['erros','Erros'+(ne?` (${ne})`:'')]].map(([k,n])=>`<button data-a="tab" data-v="${k}" aria-pressed="${S.tab===k&&!S.mod}">${n}</button>`).join('')+`<button data-a="reload" title="Recarregar dados">↻</button>`;
+ $('#main').innerHTML=S.mod?modHTML():S.tab==='pessoas'?pessoasHTML():S.tab==='desafios'?desafiosHTML():S.tab==='aviso'?avisoHTML():S.tab==='erros'?errosHTML():geralHTML();
 }
 /* ---------- ações ---------- */
 const arm=k=>{if(S.arm!==k){S.arm=k;render();return false}S.arm=null;return true};
 async function loadMod(id){S.mod={id,cks:null};render();
  try{const s=await getDocs(query(collection(fs,'challenges',id,'checkins'),orderBy('ts','desc'),limit(60)));S.mod.cks=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){console.error(e);toast('Não foi possível carregar.');S.mod.cks=[]}render()}
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){prompt('Copie a mensagem:',t)}}
 const A={
+ nudge:b=>{const u=S.users.find(x=>x.id===b.dataset.id);if(!u)return;copy(nudgeMsg(u,daysAgo(u.soc.last.ts)),`Mensagem para ${first(u.name)} copiada.`)},
+ 'nudge-all':()=>{const L=nudgeList();copy(`Saudade de vocês na academia! 😅\n${L.map(({u,d})=>`• ${first(u.name)}: ${d} dias sem treinar`).join('\n')}\nBora voltar essa semana? Quem treinar primeiro posta o check-in! 💪`,'Recado para o grupo copiado.')},
+ 'nt-pub':async()=>{const title=$('#nt-t').value.trim().slice(0,60),text=$('#nt-x').value.trim().slice(0,600),until=$('#nt-u').value||'';
+  S.draft={title,text,until};if(!title||!text){toast('Escreva o título e a mensagem.');return}
+  const n={id:'n'+Date.now().toString(36),title,text,until,ts:Date.now()};
+  try{await setDoc(doc(fs,'config','notice'),n);S.notice=n;S.draft=null;toast('Aviso publicado.')}catch(e){console.error(e);toast('Não foi possível publicar. Confira as regras do Firebase.')}render()},
+ 'nt-del':async()=>{if(!arm('nt-del'))return;try{await deleteDoc(doc(fs,'config','notice'));S.notice=null;toast('Aviso tirado do ar.')}catch(e){toast('Não foi possível.')}render()},
+ 'err-open':b=>{const g=errGroups()[+b.dataset.i];S.errOpen=S.errOpen===g.k?null:g.k;render()},
+ 'err-del':async b=>{const i=+b.dataset.i;if(!arm('err-'+i))return;const g=errGroups()[i];
+  try{for(const e of g.items)await deleteDoc(doc(fs,'errors',e.id));const ids=new Set(g.items.map(e=>e.id));S.errs=S.errs.filter(e=>!ids.has(e.id));toast('Registros apagados.')}catch(e){toast('Não foi possível apagar.')}render()},
  google:()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(()=>toast('Não foi possível entrar.')),
  out:()=>signOut(auth),
- tab:b=>{S.tab=b.dataset.v;S.mod=null;S.arm=null;render();scrollTo(0,0)},
+ tab:b=>{if(S.tab==='aviso'&&$('#nt-t'))S.draft={title:$('#nt-t').value,text:$('#nt-x').value,until:$('#nt-u').value};S.tab=b.dataset.v;S.mod=null;S.arm=null;render();scrollTo(0,0)},
  reload:()=>load(),
  sort:b=>{S.sort=b.dataset.v;render()},
  mod:b=>{S.arm=null;loadMod(b.dataset.id);scrollTo(0,0)},
