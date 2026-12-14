@@ -3,15 +3,24 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signed() { return request.auth != null; }
     function me() { return request.auth.uid; }
+    // Administrador do painel (admin.html): vê relatórios e modera desafios. Não lê treinos nem dieta.
+    function admin() { return signed() && me() == 'ADMIN_UID'; }
+
+    // Só o administrador lê; o painel usa isso para saber se a conta tem acesso.
+    match /admin/{d} {
+      allow read: if admin();
+    }
 
     // Perfil público: nome, nível, título e (se a pessoa deixar) o resumo da atividade.
     // Qualquer usuário logado lê; só o dono escreve.
     match /users/{uid} {
-      allow read: if signed();
+      // Cada perfil pode ser aberto por quem está logado; a lista de todos só o administrador vê.
+      allow get: if signed();
+      allow list: if admin();
       // O dono apaga o próprio perfil ao excluir a conta.
       allow delete: if signed() && me() == uid;
       allow create, update: if signed() && me() == uid
-        && request.resource.data.keys().hasOnly(['name', 'lv', 'title', 'soc'])
+        && request.resource.data.keys().hasOnly(['name', 'lv', 'title', 'soc', 'v', 'at'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 40
         && (!('soc' in request.resource.data) || request.resource.data.soc is map);
 
@@ -29,7 +38,7 @@ service cloud.firestore {
         && request.resource.data.members == [me()]
         && request.resource.data.name is string && request.resource.data.name.size() <= 80
         && request.resource.data.code is string && request.resource.data.code.size() == 6;
-      allow delete: if signed() && resource.data.owner == me();
+      allow delete: if admin() || (signed() && resource.data.owner == me());
       allow update: if signed() && (
         // O dono edita (sem trocar de dono).
         (resource.data.owner == me() && request.resource.data.owner == me())
@@ -44,7 +53,7 @@ service cloud.firestore {
       match /checkins/{ck} {
         function ch() { return get(/databases/$(database)/documents/challenges/$(cid)).data; }
         // Só membros do desafio veem e postam check-ins.
-        allow read: if signed() && me() in ch().members;
+        allow read: if admin() || (signed() && me() in ch().members);
         allow create: if signed() && me() in ch().members
           && request.resource.data.uid == me()
           && request.resource.data.photo is string && request.resource.data.photo.size() < 600000;
@@ -61,24 +70,24 @@ service cloud.firestore {
             || (add.size() == 0 && rem.size() == 1 && (rem[0].u == me() || ch().owner == me())));
         }
         // Autor edita o seu; os outros membros curtem e comentam.
-        allow update: if signed() && me() in ch().members
+        allow update: if admin() || (signed() && me() in ch().members
           && (resource.data.uid == me()
             || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
-            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cm']) && cmOk()));
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cm']) && cmOk())));
         // Autor ou dono do desafio apagam.
-        allow delete: if signed() && (resource.data.uid == me() || ch().owner == me());
+        allow delete: if admin() || (signed() && (resource.data.uid == me() || ch().owner == me()));
       }
 
       // Novidades: registro pequeno de check-ins, curtidas e comentários, para o aviso dentro do app.
       match /act/{aid} {
         function cha() { return get(/databases/$(database)/documents/challenges/$(cid)).data; }
-        allow read: if signed() && me() in cha().members;
+        allow read: if admin() || (signed() && me() in cha().members);
         allow create: if signed() && me() in cha().members
           && request.resource.data.by == me()
           && request.resource.data.keys().hasOnly(['t', 'by', 'to', 'ck', 'ts', 'x'])
           && request.resource.data.t in ['ck', 'like', 'cm']
           && request.resource.data.get('x', '') is string && request.resource.data.get('x', '').size() <= 80;
-        allow delete: if signed() && (resource.data.by == me() || cha().owner == me());
+        allow delete: if admin() || (signed() && (resource.data.by == me() || cha().owner == me()));
       }
     }
   }

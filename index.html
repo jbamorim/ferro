@@ -1612,7 +1612,7 @@ function perfilHTML(){
  return`<h2>Perfil</h2>
  <div class="row"><button class="btn ghost" data-a="go" data-v="conq">${I.trophy}Conquistas</button><button class="btn ghost" data-a="go" data-v="corpo">${I.camera}Medidas e fotos</button></div>
  <div class="card"><div class="wh"><span class="pill on"><i></i>Conectado: ${esc(S.user.email||S.user.name)}</span><button class="btn ghost sm" data-a="logout">${delArm==='logout'?'Confirmar saída':'Sair da conta'}</button></div>
-  <p class="note">Versão ${APP_V} do app.</p>
+  <p class="note">Versão ${APP_V} do app · ID da conta: <code style="user-select:all">${esc(S.user.uid)}</code></p>
   <p class="note">Seus treinos detalhados e sua dieta são só seus. Amigos veem seu nome, nível, os check-ins que você posta e, se você deixar, um resumo da atividade. Funciona sem internet e sincroniza quando voltar.</p>
   <label style="display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600"><input type="checkbox" id="pf-soc" ${S.prof.socOff?'':'checked'} style="width:22px;height:22px">Mostrar minha atividade para amigos</label>
   <p class="note" style="margin-top:0">Último treino, treinos da semana, sequência, conquistas e principais recordes. <button class="lnk" data-a="fr-open" data-id="${esc(S.user.uid)}">Ver como os amigos me veem</button></p>
@@ -1791,7 +1791,7 @@ document.addEventListener('submit',async ev=>{
 });
 
 /* nomes e níveis públicos dos usuários */
-let pubSent='',socBlock=false;
+let pubSent='',socBlock=false,vBlock=false;
 const MAIN_LIFTS=['supino-reto','agachamento','levantamento-terra','desenvolvimento-militar','remada-curvada','leg-press','supino-inclinado','puxada-frente'];
 function socOf(C){
  const ws=wList(),lw=ws[ws.length-1],B=bestsBefore(Infinity);
@@ -1804,13 +1804,14 @@ function socOf(C){
 function myName(){return S.prof.name||S.user.name||(S.user.email||'').split('@')[0]||'Atleta'}
 function syncPublic(){
  if(!S.user||!fs||!loaded)return;
- const C=compute(),pub={name:myName().slice(0,40),lv:C.L,title:C.title};
+ const C=compute(),pub={name:myName().slice(0,40),lv:C.L,title:C.title,v:APP_V,at:dkey()};
  if(!S.prof.socOff&&!socBlock)pub.soc=socOf(C);
+ if(vBlock){delete pub.v;delete pub.at}
  S.users[S.user.uid]=pub;
  const k=JSON.stringify(pub);if(k===pubSent)return;pubSent=k;
  setDoc(doc(fs,'users',S.user.uid),pub).catch(e=>{pubSent='';
   // regras antigas ainda não aceitam o resumo: manda só nome e nível
-  if(pub.soc&&e&&e.code==='permission-denied'){socBlock=true;syncPublic()}});
+  if(e&&e.code==='permission-denied'){if(pub.v){vBlock=true;syncPublic()}else if(pub.soc){socBlock=true;syncPublic()}}});
 }
 const uLoad={},uAt={};
 // dados dos amigos ficam guardados por 1 minuto; depois busca de novo
@@ -2242,7 +2243,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=29;
+const APP_V=30;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ferro · Painel</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#101217);--sf:light-dark(#f2f1ee,#1a1d24);--sf2:light-dark(#e5e3de,#262a33);
+--ink:light-dark(#14161b,#f3f3f1);--mute:light-dark(#5b5f6c,#9ba1ae);--line:light-dark(#dcdad4,#2c303a);
+--ac:#ff4d2e;--ok:light-dark(#178048,#3fcf80);--bad:light-dark(#c8321a,#ff7a5c);--hd:"Saira Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:12px 24px}
+header h1{font:800 26px var(--hd);margin:0;letter-spacing:.5px}header h1 span{color:var(--ac)}
+nav{display:flex;gap:4px;flex-wrap:wrap}nav button{font:600 14px Inter;border:0;background:none;color:var(--mute);padding:8px 12px;border-radius:10px;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--sf2);color:var(--ink)}
+header .who{margin-left:auto;font-size:13px;color:var(--mute);display:flex;gap:10px;align-items:center}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 60px}
+h2{font:800 24px var(--hd);margin:28px 0 10px}h2 small{font:600 14px Inter;color:var(--mute);margin-left:8px}
+.card{background:var(--sf);border-radius:16px;padding:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{background:var(--sf);border-radius:16px;padding:14px 16px}.tile b{display:block;font:800 34px/1.1 var(--hd)}.tile span{font-weight:600}.tile small{display:block;color:var(--mute);font-size:12.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border-bottom:0}
+th button{all:unset;cursor:pointer}th button:hover{color:var(--ink)}
+.tw{overflow-x:auto}
+.bad{color:var(--bad);font-weight:700}.good{color:var(--ok);font-weight:700}.mute{color:var(--mute)}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--sf2)}.pill.on{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}
+.bars{display:flex;gap:10px;align-items:flex-end;height:170px;padding-top:10px}.bars>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.bars i{display:block;width:100%;background:var(--ac);border-radius:8px 8px 3px 3px;min-height:3px}.bars b{font-size:13px}.bars small{font-size:11.5px;color:var(--mute);white-space:nowrap}
+.hb{display:grid;grid-template-columns:minmax(110px,190px) 1fr 54px;gap:10px;align-items:center;padding:4px 0;font-size:14px}.hb .t{height:10px;background:var(--sf2);border-radius:6px;overflow:hidden}.hb .t i{display:block;height:100%;background:var(--ac);border-radius:6px}.hb b{text-align:right}
+.btn{font:600 14px Inter;border:1px solid var(--line);background:var(--sf2);color:var(--ink);padding:8px 14px;border-radius:10px;cursor:pointer;min-height:38px}
+.btn:hover{border-color:var(--mute)}.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}.btn.armed{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.sm{padding:4px 10px;min-height:30px;font-size:13px}.btn:disabled{opacity:.5;cursor:default}
+.post{display:grid;grid-template-columns:120px 1fr auto;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}.post:last-child{border-bottom:0}
+.post img{width:120px;height:120px;object-fit:cover;border-radius:12px;background:var(--sf2)}.post .noimg{width:120px;height:120px;border-radius:12px;background:var(--sf2);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px}
+.post .acts{display:flex;flex-direction:column;gap:6px}
+.cm{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:14px}.cm p{margin:0;flex:1}
+.login{max-width:380px;margin:12vh auto;text-align:center}.login .card{text-align:left;margin-top:18px}
+.f{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:4px 0 10px}
+label{font-weight:600;font-size:13px}
+.note{color:var(--mute);font-size:13px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600}
+</style>
+</head>
+<body>
+<header><h1>FERRO <span>painel</span></h1><nav id="nav" hidden></nav><div class="who" id="who"></div></header>
+<main id="main"><p class="mute">Carregando…</p></main>
+<div id="toast" hidden role="status"></div>
+<script type="module">
+import {FB_CONFIG} from './firebase-config.js';
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,doc,collection,getDoc,getDocs,deleteDoc,updateDoc,query,orderBy,limit,arrayRemove,getCountFromServer} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const app=initializeApp(FB_CONFIG),auth=getAuth(app),fs=getFirestore(app);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dkey=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const wkStart=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const daysAgo=ts=>Math.floor((parseD(dkey())-parseD(dkey(new Date(ts))))/864e5);
+const agoTxt=d=>d==null?'—':d<=0?'hoje':d===1?'ontem':`há ${d} dias`;
+const dShort=k=>k?`${k.slice(8,10)}/${k.slice(5,7)}`:'';
+const nf=n=>Number(n||0).toLocaleString('pt-BR');
+let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2800)};
+const BADGES={b1:'Primeiro treino',b10:'Constância',b50:'Viciado em ferro',b100:'Centurião',pr1:'Novo recorde',pr25:'Quebra-recordes',t10:'10 toneladas',t100:'100 toneladas',big:'Dia pesado',wk1:'Semana perfeita',wk4:'Mês sem falhar',prot7:'Proteína em dia',h2o7:'Hidratado',early:'Madrugador',late:'Coruja',b100kg:'Clube dos 100'};
+const STALE=7;
+
+const S={tab:'geral',users:[],chs:[],stats:{},mod:null,sort:'last',arm:null};
+const uName=id=>{const u=S.users.find(x=>x.id===id);return u&&u.name||'(sem nome)'};
+const isActive=c=>c.start<=dkey()&&c.end>=dkey();
+const chStatus=c=>c.end<dkey()?'Encerrado':c.start>dkey()?'Começa '+dShort(c.start):'Ativo';
+const latestV=()=>Math.max(0,...S.users.map(u=>+u.v||0));
+
+/* ---------- login ---------- */
+function loginHTML(msg){return`<div class="login"><h2>Painel do Ferro</h2><p class="mute">Entre com a conta de administrador.</p>
+ <button class="btn pri" style="width:100%" data-a="google">Entrar com Google</button>
+ <form class="card" id="lf"><label for="le">E-mail</label><input class="f" id="le" type="email" autocomplete="email"><label for="lp">Senha</label><input class="f" id="lp" type="password" autocomplete="current-password"><button class="btn" style="width:100%">Entrar com e-mail</button></form>
+ ${msg?`<p class="bad">${esc(msg)}</p>`:''}</div>`}
+onAuthStateChanged(auth,async u=>{
+ if(!u){$('#nav').hidden=true;$('#who').innerHTML='';$('#main').innerHTML=loginHTML();return}
+ $('#who').innerHTML=`${esc(u.email||u.displayName||'')} <button class="btn sm" data-a="out">Sair</button>`;
+ // Só o administrador consegue ler este documento (as regras do banco decidem).
+ try{await getDoc(doc(fs,'admin','check'))}catch(e){$('#nav').hidden=true;$('#main').innerHTML=`<div class="login"><h2>Sem acesso</h2><p class="mute">Esta conta não é a de administrador. Se for você, confira se as regras do Firebase têm o seu ID.</p><p class="note">Seu ID: <code>${esc(u.uid)}</code></p><button class="btn" data-a="out">Sair</button></div>`;return}
+ await load();
+});
+document.addEventListener('submit',async ev=>{if(ev.target.id!=='lf')return;ev.preventDefault();
+ try{await signInWithEmailAndPassword(auth,$('#le').value.trim(),$('#lp').value)}catch(e){$('#main').innerHTML=loginHTML('E-mail ou senha incorretos.')}});
+
+/* ---------- dados ---------- */
+async function load(){
+ $('#main').innerHTML='<p class="mute">Carregando dados…</p>';
+ const [us,cs]=await Promise.all([getDocs(collection(fs,'users')),getDocs(collection(fs,'challenges'))]);
+ S.users=us.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.name!==''||u.lv);
+ S.chs=cs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.created||0)-(a.created||0));
+ // Contagens: check-ins pelo servidor (sem baixar as fotos) e curtidas/comentários pelo registro de novidades.
+ await Promise.all(S.chs.map(async c=>{
+  const st={ck:0,like:0,cm:0,last:0};
+  try{st.ck=(await getCountFromServer(collection(fs,'challenges',c.id,'checkins'))).data().count}catch(e){}
+  try{const a=await getDocs(collection(fs,'challenges',c.id,'act'));for(const d of a.docs){const x=d.data();if(x.t==='like')st.like++;else if(x.t==='cm')st.cm++;st.last=Math.max(st.last,x.ts||0)}}catch(e){}
+  S.stats[c.id]=st}));
+ $('#nav').hidden=false;render();
+}
+
+/* ---------- relatórios ---------- */
+function groupWeeks(){
+ // cada pessoa manda as últimas 8 semanas contadas no dia em que abriu o app; alinha tudo à semana atual
+ const cur=wkStart(new Date()),tot=Array(8).fill(0),ppl=Array(8).fill(0);
+ for(const u of S.users){const so=u.soc;if(!so||!Array.isArray(so.wh))continue;
+  const sh=u.at?Math.round((cur-wkStart(parseD(u.at)))/(7*864e5)):0;
+  so.wh.forEach((n,i)=>{const j=i-sh;if(j>=0&&j<8){tot[j]+=n;if(n>0)ppl[j]++}})}
+ return tot.map((n,i)=>({n,p:ppl[i],k:dkey(new Date(cur.getTime()-(7-i)*7*864e5))}));
+}
+function geralHTML(){
+ const U=S.users,last=u=>u.soc&&u.soc.last?daysAgo(u.soc.last.ts):null,opened=u=>u.at?daysAgo(parseD(u.at).getTime()):null;
+ const t7=U.filter(u=>last(u)!=null&&last(u)<7).length,t30=U.filter(u=>last(u)!=null&&last(u)<30).length,o7=U.filter(u=>opened(u)!=null&&opened(u)<7).length;
+ const act=S.chs.filter(isActive),ck=Object.values(S.stats).reduce((a,s)=>a+s.ck,0);
+ const W=groupWeeks(),mx=Math.max(1,...W.map(w=>w.n));
+ const lv={};for(const u of U){const l=+u.lv||1,k=l>=15?'15+':l>=10?'10–14':l>=6?'6–9':l>=3?'3–5':'1–2';lv[k]=(lv[k]||0)+1}
+ const shared=U.filter(u=>u.soc),bc={};for(const u of shared)for(const b of u.soc.b||[])bc[b]=(bc[b]||0)+1;
+ const lv0=latestV(),old=U.filter(u=>(+u.v||0)<lv0);
+ return`<h2>Visão geral</h2>
+ <div class="tiles">
+  <div class="tile"><span>Pessoas</span><b>${U.length}</b><small>${shared.length} compartilham a atividade</small></div>
+  <div class="tile"><span>Treinaram em 7 dias</span><b>${t7}</b><small>${U.length?Math.round(t7/U.length*100):0}% das pessoas</small></div>
+  <div class="tile"><span>Treinaram em 30 dias</span><b>${t30}</b><small>${U.length-t30} paradas há mais de um mês</small></div>
+  <div class="tile"><span>Abriram o app em 7 dias</span><b>${o7}</b><small>conta só quem está na versão 30+</small></div>
+  <div class="tile"><span>Desafios ativos</span><b>${act.length}</b><small>${S.chs.length} no total</small></div>
+  <div class="tile"><span>Check-ins</span><b>${nf(ck)}</b><small>em todos os desafios</small></div>
+ </div>
+ <div class="grid2">
+  <div><h2>Treinos do grupo por semana</h2><div class="card"><div class="bars">${W.map((w,i)=>`<div title="${w.p} pessoa(s) treinaram"><b>${w.n}</b><i style="height:${w.n/mx*100}%"></i><small>${i===7?'esta':dShort(w.k)}</small></div>`).join('')}</div>
+   <p class="note" style="margin-bottom:0">Soma dos treinos de quem compartilha a atividade.</p></div></div>
+  <div><h2>Versão do app</h2><div class="card">${lv0?`<p style="margin-top:0">${old.length?`<span class="bad">${old.length} pessoa${old.length>1?'s':''}</span> fora da versão mais nova (${lv0}).`:'<span class="good">Todo mundo está na versão mais nova.</span>'}</p>
+   ${old.length?`<table><tr><th>Pessoa</th><th>Versão</th><th>Abriu o app</th></tr>${old.sort((a,b)=>(+a.v||0)-(+b.v||0)).map(u=>`<tr><td>${esc(u.name)}</td><td>${u.v?'v'+u.v:'<span class="mute">antiga (antes da 30)</span>'}</td><td>${u.at?agoTxt(opened(u)):'—'}</td></tr>`).join('')}</table>`:''}`:'<p class="mute" style="margin:0">Ninguém abriu a versão nova ainda.</p>'}</div></div>
+ </div>
+ <div class="grid2">
+  <div><h2>Níveis</h2><div class="card">${['1–2','3–5','6–9','10–14','15+'].map(k=>`<div class="hb"><span>Nível ${k}</span><div class="t"><i style="width:${(lv[k]||0)/Math.max(1,U.length)*100}%"></i></div><b>${lv[k]||0}</b></div>`).join('')}</div></div>
+  <div><h2>Conquistas <small>% de quem compartilha</small></h2><div class="card">${Object.entries(BADGES).map(([id,n])=>[n,bc[id]||0]).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<div class="hb"><span>${esc(n)}</span><div class="t"><i style="width:${c/Math.max(1,shared.length)*100}%"></i></div><b>${shared.length?Math.round(c/shared.length*100):0}%</b></div>`).join('')}</div></div>
+ </div>`;
+}
+function pessoasHTML(){
+ const U=S.users.map(u=>{const so=u.soc||{},l=so.last;return{...u,ld:l?daysAgo(l.ts):null,ln:l?l.n:'',od:u.at?daysAgo(parseD(u.at).getTime()):null,nch:S.chs.filter(c=>(c.members||[]).includes(u.id)).length}});
+ const key={name:u=>u.name.toLowerCase(),lv:u=>-(+u.lv||0),last:u=>u.ld==null?1e9:u.ld,open:u=>u.od==null?1e9:u.od,n:u=>-((u.soc||{}).n||0),st:u=>-((u.soc||{}).st||0)}[S.sort]||(u=>0);
+ U.sort((a,b)=>{const x=key(a),y=key(b);return x<y?-1:x>y?1:0});
+ const th=(k,n)=>`<th><button data-a="sort" data-v="${k}">${n}${S.sort===k?' ▾':''}</button></th>`;
+ return`<h2>Pessoas <small>${U.length}</small></h2><div class="card tw"><table>
+ <tr>${th('name','Nome')}${th('lv','Nível')}${th('last','Último treino')}<th>Semana</th>${th('st','Sequência')}${th('n','Treinos')}<th>Desafios</th>${th('open','Abriu o app')}<th>Versão</th></tr>
+ ${U.map(u=>{const so=u.soc;return`<tr><td><b>${esc(u.name)}</b><br><small class="mute">${esc(u.title||'')}</small></td><td>${+u.lv||1}</td>
+  <td>${so?(u.ld==null?'<span class="mute">nenhum</span>':`<span class="${u.ld>=STALE?'bad':''}">${agoTxt(u.ld)}</span><br><small class="mute">${esc(u.ln)}</small>`):'<span class="mute">não compartilha</span>'}</td>
+  <td>${so?`<span class="${so.wk>=so.wg?'good':''}">${so.wk}/${so.wg}</span>`:'—'}</td><td>${so?so.st+' sem.':'—'}</td><td>${so?nf(so.n):'—'}</td><td>${u.nch}</td>
+  <td>${u.od==null?'—':agoTxt(u.od)}</td><td>${u.v?`<span class="pill ${+u.v===latestV()?'on':''}">v${u.v}</span>`:'<span class="mute">antiga</span>'}</td></tr>`}).join('')}
+ </table></div><p class="note">Vermelho: ${STALE} dias ou mais sem treinar. "Abriu o app" e "Versão" aparecem para quem já usa a versão 30 ou mais nova.</p>`;
+}
+function desafiosHTML(){
+ return`<h2>Desafios <small>${S.chs.length}</small></h2><div class="card tw"><table>
+ <tr><th>Desafio</th><th>Dono</th><th>Pessoas</th><th>Período</th><th>Check-ins</th><th>Curtidas</th><th>Comentários</th><th>Última atividade</th><th></th></tr>
+ ${S.chs.map(c=>{const st=S.stats[c.id]||{};return`<tr><td><b>${esc(c.name)}</b><br><small class="mute">código ${esc(c.code||'')}${c.teams&&c.teams.n?` · ${c.teams.n} times`:''}</small></td><td>${esc(uName(c.owner))}</td><td>${(c.members||[]).length}</td>
+  <td>${dShort(c.start)} a ${dShort(c.end)}<br><span class="pill ${isActive(c)?'on':''}">${chStatus(c)}</span></td><td>${nf(st.ck)}</td><td>${nf(st.like)}</td><td>${nf(st.cm)}</td><td>${st.last?agoTxt(daysAgo(st.last)):'—'}</td>
+  <td style="white-space:nowrap"><button class="btn sm" data-a="mod" data-id="${esc(c.id)}">Moderar</button> <button class="btn sm danger ${S.arm==='ch-'+c.id?'armed':''}" data-a="ch-del" data-id="${esc(c.id)}">${S.arm==='ch-'+c.id?'Confirmar exclusão':'Excluir'}</button></td></tr>`}).join('')}
+ </table></div><p class="note">Excluir apaga o desafio, os check-ins e as novidades para todos os participantes. Não tem volta.</p>`;
+}
+const okPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p);
+function modHTML(){
+ const c=S.chs.find(x=>x.id===S.mod.id);if(!c)return'';
+ return`<p><button class="btn sm" data-a="tab" data-v="desafios">← Desafios</button></p><h2>Moderar: ${esc(c.name)} <small>${S.mod.cks?S.mod.cks.length+' check-ins mais recentes':''}</small></h2>
+ <div class="card">${!S.mod.cks?'<p class="mute">Carregando check-ins…</p>':S.mod.cks.length?S.mod.cks.map(k=>{const d=new Date(k.ts||0);return`<div class="post">
+  ${okPhoto(k.photo)?`<img src="${k.photo}" alt="Foto do check-in de ${esc(uName(k.uid))}">`:'<div class="noimg">sem foto</div>'}
+  <div><b>${esc(uName(k.uid))}</b> <small class="mute">${dShort(k.date||dkey(d))} · ${pad(d.getHours())}:${pad(d.getMinutes())}</small><div style="font-weight:600;margin-top:4px">${esc(k.title||'')}</div>${k.note?`<p style="margin:4px 0">${esc(k.note)}</p>`:''}
+   <small class="mute">${(k.likes||[]).length} curtida(s)</small>
+   ${(k.cm||[]).map(x=>`<div class="cm"><p><b>${esc(uName(x.u))}:</b> ${esc(x.t)}</p><button class="btn sm danger ${S.arm==='cm-'+x.id?'armed':''}" data-a="cm-del" data-ck="${esc(k.id)}" data-id="${esc(x.id)}">${S.arm==='cm-'+x.id?'Confirmar':'Apagar'}</button></div>`).join('')}</div>
+  <div class="acts">${okPhoto(k.photo)?`<button class="btn sm danger ${S.arm==='ph-'+k.id?'armed':''}" data-a="ph-del" data-id="${esc(k.id)}">${S.arm==='ph-'+k.id?'Confirmar':'Remover foto'}</button>`:''}<button class="btn sm danger ${S.arm==='ck-'+k.id?'armed':''}" data-a="ck-del" data-id="${esc(k.id)}">${S.arm==='ck-'+k.id?'Confirmar':'Apagar check-in'}</button></div></div>`}).join(''):'<p class="mute">Nenhum check-in.</p>'}</div>`;
+}
+function render(){
+ $('#nav').innerHTML=[['geral','Visão geral'],['pessoas','Pessoas'],['desafios','Desafios']].map(([k,n])=>`<button data-a="tab" data-v="${k}" aria-pressed="${S.tab===k&&!S.mod}">${n}</button>`).join('')+`<button data-a="reload" title="Recarregar dados">↻</button>`;
+ $('#main').innerHTML=S.mod?modHTML():S.tab==='pessoas'?pessoasHTML():S.tab==='desafios'?desafiosHTML():geralHTML();
+}
+/* ---------- ações ---------- */
+const arm=k=>{if(S.arm!==k){S.arm=k;render();return false}S.arm=null;return true};
+async function loadMod(id){S.mod={id,cks:null};render();
+ try{const s=await getDocs(query(collection(fs,'challenges',id,'checkins'),orderBy('ts','desc'),limit(60)));S.mod.cks=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){console.error(e);toast('Não foi possível carregar.');S.mod.cks=[]}render()}
+const A={
+ google:()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(()=>toast('Não foi possível entrar.')),
+ out:()=>signOut(auth),
+ tab:b=>{S.tab=b.dataset.v;S.mod=null;S.arm=null;render();scrollTo(0,0)},
+ reload:()=>load(),
+ sort:b=>{S.sort=b.dataset.v;render()},
+ mod:b=>{S.arm=null;loadMod(b.dataset.id);scrollTo(0,0)},
+ 'ch-del':async b=>{const id=b.dataset.id;if(!arm('ch-'+id))return;b.disabled=true;b.textContent='Excluindo…';
+  try{for(const sub of ['checkins','act']){const s=await getDocs(collection(fs,'challenges',id,sub));for(const d of s.docs)await deleteDoc(d.ref)}
+   await deleteDoc(doc(fs,'challenges',id));S.chs=S.chs.filter(c=>c.id!==id);delete S.stats[id];toast('Desafio excluído.')}catch(e){console.error(e);toast('Não foi possível excluir tudo. Tente de novo.')}render()},
+ 'ck-del':async b=>{const id=b.dataset.id,cid=S.mod.id;if(!arm('ck-'+id))return;
+  try{await deleteDoc(doc(fs,'challenges',cid,'checkins',id));await deleteDoc(doc(fs,'challenges',cid,'act','ck-'+id)).catch(()=>{});S.mod.cks=S.mod.cks.filter(k=>k.id!==id);if(S.stats[cid])S.stats[cid].ck--;toast('Check-in apagado.')}catch(e){console.error(e);toast('Não foi possível apagar.')}render()},
+ 'ph-del':async b=>{const id=b.dataset.id,cid=S.mod.id;if(!arm('ph-'+id))return;
+  try{await updateDoc(doc(fs,'challenges',cid,'checkins',id),{photo:''});S.mod.cks.find(k=>k.id===id).photo='';toast('Foto removida.')}catch(e){console.error(e);toast('Não foi possível remover.')}render()},
+ 'cm-del':async b=>{const id=b.dataset.id,ck=b.dataset.ck,cid=S.mod.id;if(!arm('cm-'+id))return;const k=S.mod.cks.find(x=>x.id===ck),x=(k.cm||[]).find(y=>y.id===id);
+  try{await updateDoc(doc(fs,'challenges',cid,'checkins',ck),{cm:arrayRemove(x)});await deleteDoc(doc(fs,'challenges',cid,'act','cm-'+id)).catch(()=>{});k.cm=k.cm.filter(y=>y.id!==id);toast('Comentário apagado.')}catch(e){console.error(e);toast('Não foi possível apagar.')}render()}
+};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const f=A[b.dataset.a];if(f){ev.preventDefault();f(b)}});
+</script>
+</body>
+</html>
