@@ -125,7 +125,7 @@ label.l{display:block;font-size:14px;font-weight:600;margin:12px 0 4px;color:var
 .lstats{display:flex;gap:18px;font-size:13px;color:var(--mute);margin:2px 0 10px}
 .lstats b{font:800 22px/1 var(--hd);color:var(--ink);margin-right:3px}
 .ex h3{color:var(--ac)}
-.exh{display:flex;align-items:flex-start;gap:8px}
+.exh{display:flex;align-items:flex-start;gap:8px}.exc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.exc svg{width:15px;height:15px;flex:none}.excb{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:13px;font-weight:600}.excb.on{color:var(--ink);border-color:var(--ink)}.exnote{display:flex;align-items:flex-start;gap:6px;flex:1 1 100%;text-align:left;min-height:34px;padding:7px 10px;border-radius:10px;border:0;background:var(--acs);color:var(--ink);font:inherit;font-size:14px;line-height:1.35}.exnote svg{margin-top:2px;color:var(--ac)}
 .exh .info{flex:1}
 .ib{border:0;background:var(--sf2);border-radius:10px;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .ib svg,.btn svg{width:20px;height:20px}
@@ -288,7 +288,7 @@ const DOW=['dom','seg','ter','qua','qui','sex','sáb'];
 const dateLbl=k=>{const t=dkey();if(k===t)return'Hoje';if(k===dkey(addD(new Date(),-1)))return'Ontem';const d=parseD(k);return DOW[d.getDay()]+', '+d.getDate()+'/'+pad(d.getMonth()+1)};
 
 const ic=(p,f)=>`<svg viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="${f?'none':'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const I={chat:ic('<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/>'),
+const I={pen:ic('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),timer:ic('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>'),chat:ic('<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/>'),
 home:ic('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'),
 lift:ic('<path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/>'),
 food:ic('<path d="M7 3v8a2 2 0 002 2v8M11 3v8M7 7h4M17 21V3c-2 1-3 4-3 8h3"/>'),
@@ -686,6 +686,7 @@ function liveHTML(){
  ${(()=>{const SI=ssInfo(a.ex);return a.ex.map((e,i)=>{const ex=exById(e.id),prev=lastSets(e.id,a.start)||[],b=B[e.id],si=SI[i],nx=a.ex[i+1];return`<div class="card ex${si?' ss':''}" id="lvx${i}">
   <div class="exh"><div class="info">${si?`<span class="ssl">${ssName(si.n)} ${si.L} · ${si.pos}/${si.n}</span>`:''}<h3>${esc(ex.n)}</h3><small>${e.rep?`<b style="color:var(--ink)">meta ${esc(e.rep)}</b> · `:''}${esc(ex.m)}${isCardio(e.id)?' · por tempo':b?` · recorde ${b.e1.toFixed(0)} kg 1RM`:' · primeira vez'}</small></div>
   ${usesPlates(e.id)?`<button class="ib" data-a="plc-open" data-i="${i}" aria-label="Calculadora de anilhas" title="Anilhas">${PLATE_I}</button>`:''}<button class="ib" data-a="lv-swap" data-i="${i}" aria-label="Substituir exercício" title="Substituir">${I.swap}</button>${i?`<button class="ib" data-a="lv-up" data-i="${i}" aria-label="Mover para cima">${I.up}</button>`:''}<button class="ib" data-a="lv-rmex" data-i="${i}" aria-label="Remover exercício">${I.x}</button></div>
+  ${exCfgRow(e,i)}
   ${swapArm===i?`<p class="note" style="color:var(--ac);font-weight:600">Este exercício já tem séries feitas. Toque de novo em substituir para trocar e apagar essas séries.</p>`:''}
   ${isCardio(e.id)?cardioHTML(e,i,prev):`${i===0&&!S.prof.stSeen?`<p class="note" style="margin:6px 0 0">Toque no número da série para marcar aquecimento, preparação, falha ou drop set.</p>`:''}
   ${(()=>{const c=isCardio(e.id),A1=c?'km':'kg',A2=c?'min':'reps',F1=c?'km':'kg',F2=c?'min':'r';let k=0;const sg=c?null:suggest(e,prev),ph=(s,p,f)=>{const v=sg?sugSet(sg,s.t,e.id)[f]:null;return v!=null&&v!==''?kgTxt(v):p?num(p[f])||'':''};
@@ -1180,6 +1181,37 @@ function actMarkSeen(){
 }
 function goPost(id,tries=0){const el=document.getElementById('ck-'+id);if(el){el.scrollIntoView({block:'start',behavior:'smooth'});return}if(tries<20)setTimeout(()=>goPost(id,tries+1),150)}
 
+/* ---------- Notas e descanso por exercício ---------- */
+const exNote=id=>((S.prof.exNotes||{})[id]||'').trim();
+const exRestOf=id=>num((S.prof.exRest||{})[id])||0;
+const restFor=id=>exRestOf(id)||num(S.prof.rest)||90;
+const mmss=t=>Math.floor(t/60)+':'+pad(t%60);
+function exCfgRow(e,i){
+ const n=exNote(e.id),r=exRestOf(e.id),c=isCardio(e.id);
+ return`<div class="exc">${n?`<button class="exnote" data-a="exc-open" data-i="${i}" aria-label="Nota do exercício: ${esc(n)}. Editar">${I.pen}<span>${esc(n)}</span></button>`:`<button class="excb" data-a="exc-open" data-i="${i}">${I.pen}Nota</button>`}
+ ${c?'':`<button class="excb${r?' on':''}" data-a="exc-open" data-i="${i}" aria-label="Descanso deste exercício: ${mmss(restFor(e.id))}. Mudar">${I.timer}${mmss(restFor(e.id))}</button>`}</div>`;
+}
+const REST_OPT=[30,45,60,75,90,120,150,180,240,300];
+function openExCfg(id){
+ const ex=exById(id),r=exRestOf(id),c=isCardio(id);
+ openSheet(`<div class="shead"><h2>${esc(ex.n)}</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
+ <label class="l" for="exc-n">Nota fixa</label><textarea class="f" id="exc-n" maxlength="200" rows="3" placeholder="Ex.: banco na posição 4, pegada fechada, máquina 2">${esc(exNote(id))}</textarea>
+ <p class="note" style="margin-top:4px">Aparece sempre que você fizer este exercício, em qualquer treino.</p>
+ ${c?'':`<label class="l">Descanso depois de cada série</label><div class="chips" id="exc-r">
+  <button class="chip" data-a="exc-r" data-v="0" aria-pressed="${!r}">Padrão (${mmss(num(S.prof.rest)||90)})</button>
+  ${REST_OPT.map(t=>`<button class="chip" data-a="exc-r" data-v="${t}" aria-pressed="${r===t}">${mmss(t)}</button>`).join('')}</div>
+  <p class="note">Exercícios pesados (agachamento, supino, terra) rendem mais com 2 a 3 min; isoladores com 60 a 90 s.</p>`}
+ <button class="btn pri wide" data-a="exc-save" data-id="${esc(id)}">Salvar</button>`);
+ S.excR=r;
+}
+const excActions={
+ 'exc-open':b=>{const e=S.active&&S.active.ex[+b.dataset.i];if(e)openExCfg(e.id)},
+ 'exc-r':b=>{S.excR=+b.dataset.v;for(const x of document.querySelectorAll('#exc-r .chip'))x.setAttribute('aria-pressed',String(+x.dataset.v===S.excR))},
+ 'exc-save':b=>{const id=b.dataset.id,n=($('#exc-n').value||'').trim().slice(0,200);
+  const N=Object.assign({},S.prof.exNotes||{}),R=Object.assign({},S.prof.exRest||{});if(n)N[id]=n;else delete N[id];if(!isCardio(id)){if(S.excR)R[id]=S.excR;else delete R[id]}
+  S.prof.exNotes=N;S.prof.exRest=R;saveProf();closeSheet();render();toast('Salvo para este exercício.')}
+};
+
 /* ---------- Músculo esquecido ---------- */
 const FORGOT=['Peito','Costas','Pernas','Ombros','Bíceps','Tríceps'],FORGOT_D=8;
 function lastByMuscle(){const o={};for(const w of wList())for(const e of w.ex){if(isCardio(e.id)||!e.sets.some(isWork))continue;const m=exById(e.id).m;if(!o[m]||w.start>o[m])o[m]=w.start}return o}
@@ -1452,7 +1484,7 @@ const A={
    if(!num(s[f2])){toast(c?'Informe os minutos.':'Informe as repetições.');return}
    s.done=true;primeSound();keepAwake();const si=ssInfo(S.active.ex)[i];
    if(si&&!si.last&&!c){const nx=S.active.ex[si.next];saveActive();render();toast(`${ssName(si.n)}: agora ${exById(nx.id).n}`);const el=$('#lvx'+si.next);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
-   if(!c&&s.t!=='d')startRest(S.prof.rest||90)}
+   if(!c&&s.t!=='d')startRest(restFor(S.active.ex[i].id))}
   else s.done=false;
   saveActive();render()},
  'lv-cancel':()=>{if(!cancelArm){cancelArm=true;render();return}cancelArm=false;S.active=null;finishedAt=Date.now();LS.set(actKey(),null);clearTimeout(actT);put('active',null);stopRest();releaseAwake();S.view='treino';render()},
@@ -1698,7 +1730,7 @@ document.addEventListener('change',async ev=>{
 });
 const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>CODE_CH[b%CODE_CH.length]).join('');
-Object.assign(A,planActions,genActions,plcActions,corpoActions,cmActions,repActions);
+Object.assign(A,planActions,genActions,plcActions,corpoActions,cmActions,repActions,excActions);
 Object.assign(A,{
  'calc-apply':()=>calcApply(),
  google:()=>{signInWithPopup(auth,new GoogleAuthProvider()).catch(authMsg)},
@@ -1755,7 +1787,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=22;
+const APP_V=23;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
