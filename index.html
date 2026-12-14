@@ -235,6 +235,7 @@ svg.chart{width:100%;height:220px;display:block}
 .like{margin-top:10px;border:1.5px solid var(--line);background:none;border-radius:99px;min-height:44px;padding:4px 14px;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--mute)}
 .like svg{width:20px;height:20px}.cms{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.cm{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:5px 0;font-size:15px;line-height:1.35}.cm small{color:var(--mute);font-size:12px}.cm .xs{margin-left:auto;min-height:32px;min-width:32px}.lnk{background:none;border:0;color:var(--mute);padding:6px 0;font:inherit;font-size:14px;text-decoration:underline}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.like.on{color:var(--ac);border-color:var(--ac);background:var(--acs)}
 .tdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}.teams .tm{display:flex;align-items:center;gap:10px;padding:8px 0}.tsw{flex:none;width:12px;align-self:stretch;border-radius:6px}.teams .info{flex:1}.teams .lead{color:var(--ok);font-weight:700}.tmrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.tmrow>span{flex:1}.tmrow .chips{margin:0;flex-wrap:nowrap}.tchip{min-width:40px;justify-content:center}.tchip[aria-pressed=true]{background:var(--tc);border-color:var(--tc);color:#fff}
+.btn.danger{color:#d93a1f;border-color:#d93a1f55}.btn.danger-fill{background:#c8321a;color:#fff;border-color:#c8321a}ul.dl{margin:4px 0 10px;padding-left:20px}ul.dl li{padding:2px 0}
 .rk>div{display:flex;align-items:center;gap:10px;padding:10px 6px;border-top:1px solid var(--line)}.rk>div:first-child{border-top:0}
 .rk .info{flex:1}.rk .wh{margin-bottom:5px}.rk .wh b{white-space:nowrap}
 .rk .me{background:var(--acs);border-radius:12px}
@@ -271,7 +272,7 @@ input[type=range]{width:100%;accent-color:var(--ac);min-height:44px}
 <script type="module">
 import {FB_CONFIG} from './firebase-config.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,updateProfile,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,updateProfile,signOut,deleteUser,reauthenticateWithPopup,reauthenticateWithCredential,EmailAuthProvider} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,setDoc,deleteDoc,getDoc,getDocs,updateDoc,onSnapshot,query,where,orderBy,limit,arrayUnion,arrayRemove,documentId} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 {
 const $=s=>document.querySelector(s);
@@ -314,7 +315,7 @@ swap:ic('<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>'),
 camera:ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')
 };
 
-const EX=[['supino-reto','Supino reto (barra)','Peito',0],['supino-inclinado','Supino inclinado (halteres)','Peito',0],['supino-declinado','Supino declinado','Peito',0],['crucifixo','Crucifixo (halteres)','Peito',0],['flexao','Flexão de braço','Peito',0],['supino-reto-halter','Supino reto (halteres)','Peito',0],['supino-maquina','Supino reto na máquina','Peito',1],['supino-inclinado-maquina','Supino inclinado na máquina','Peito',1],['chest-press','Chest press articulado','Peito',1],['peck-deck','Peck deck (voador)','Peito',1],['crossover','Crossover na polia','Peito',1],['crossover-baixo','Crossover polia baixa','Peito',1],['supino-smith','Supino no Smith','Peito',1],['puxada-frente','Puxada frente (polia)','Costas',1],['puxada-triangulo','Puxada com triângulo','Costas',1],['puxada-articulada','Puxada alta articulada (máquina)','Costas',1],['barra-fixa','Barra fixa','Costas',0],['graviton','Barra fixa assistida (graviton)','Costas',1],['remada-curvada','Remada curvada (barra)','Costas',0],['remada-baixa','Remada baixa (polia)','Costas',1],['remada-maquina','Remada sentada na máquina','Costas',1],['remada-articulada','Remada articulada (máquina)','Costas',1],['remada-cavalinho','Remada cavalinho (T-bar)','Costas',1],['remada-unilateral','Remada unilateral (halter)','Costas',0],['levantamento-terra','Levantamento terra','Costas',0],['pulldown','Pulldown braço estendido','Costas',1],['lombar','Extensão lombar (banco romano)','Costas',1],['agachamento','Agachamento livre','Pernas',0],['agachamento-smith','Agachamento no Smith','Pernas',1],['leg-press','Leg press 45°','Pernas',1],['leg-press-horizontal','Leg press horizontal','Pernas',1],['hack','Agachamento hack (máquina)','Pernas',1],['pendulo','Agachamento pêndulo','Pernas',1],['cadeira-extensora','Cadeira extensora','Pernas',1],['mesa-flexora','Mesa flexora','Pernas',1],['cadeira-flexora','Cadeira flexora','Pernas',1],['flexora-em-pe','Flexora em pé (unilateral)','Pernas',1],['adutora','Cadeira adutora','Pernas',1],['stiff','Stiff','Pernas',0],['afundo','Afundo (halteres)','Pernas',0],['bulgaro','Agachamento búlgaro','Pernas',0],['panturrilha','Panturrilha em pé (máquina)','Panturrilha',1],['panturrilha-sentado','Panturrilha sentado (máquina)','Panturrilha',1],['panturrilha-leg','Panturrilha no leg press','Panturrilha',1],['panturrilha-smith','Panturrilha no smith','Panturrilha',1],['panturrilha-halter','Panturrilha em pé (halteres)','Panturrilha',0],['panturrilha-uni','Panturrilha unilateral no degrau','Panturrilha',0],['rosca-punho','Rosca de punho (barra)','Antebraço',0],['rosca-punho-inv','Rosca de punho inversa','Antebraço',0],['rosca-inversa','Rosca inversa (barra)','Antebraço',0],['rosca-punho-polia','Rosca de punho na polia','Antebraço',1],['farmer-walk','Caminhada do fazendeiro (reps = segundos)','Antebraço',0],['hand-grip','Hand grip','Antebraço',0],['esteira-corrida','Esteira (corrida)','Cardio',1],['esteira-caminhada','Esteira (caminhada)','Cardio',1],['bike','Bicicleta ergométrica','Cardio',1],['eliptico','Elíptico (transport)','Cardio',1],['escada','Escada (simulador)','Cardio',1],['remo-ergo','Remo ergômetro','Cardio',1],['spinning','Spinning','Cardio',1],['corda','Pular corda','Cardio',0],['corrida','Corrida ao ar livre','Cardio',0],['caminhada','Caminhada ao ar livre','Cardio',0],['natacao','Natação','Cardio',0],['hiit','HIIT / circuito','Cardio',0],['elevacao-pelvica','Elevação pélvica (barra)','Glúteos',0],['elevacao-pelvica-maquina','Elevação pélvica na máquina','Glúteos',1],['abdutora','Cadeira abdutora','Glúteos',1],['gluteo-maquina','Glúteo na máquina (coice)','Glúteos',1],['gluteo-polia','Glúteo na polia (coice)','Glúteos',1],['desenvolvimento','Desenvolvimento (halteres)','Ombros',0],['desenvolvimento-militar','Desenvolvimento militar (barra)','Ombros',0],['desenvolvimento-maquina','Desenvolvimento na máquina','Ombros',1],['desenvolvimento-smith','Desenvolvimento no Smith','Ombros',1],['elevacao-lateral','Elevação lateral (halteres)','Ombros',0],['elevacao-lateral-maquina','Elevação lateral na máquina','Ombros',1],['elevacao-lateral-polia','Elevação lateral na polia','Ombros',1],['elevacao-frontal','Elevação frontal','Ombros',0],['crucifixo-inverso','Crucifixo inverso (halteres)','Ombros',0],['voador-inverso','Voador inverso (máquina)','Ombros',1],['face-pull','Face pull','Ombros',1],['encolhimento','Encolhimento (halteres)','Ombros',0],['encolhimento-maquina','Encolhimento na máquina','Ombros',1],['rosca-direta','Rosca direta (barra)','Bíceps',0],['rosca-alternada','Rosca alternada','Bíceps',0],['rosca-martelo','Rosca martelo','Bíceps',0],['rosca-scott','Rosca Scott (barra)','Bíceps',0],['rosca-scott-maquina','Rosca Scott na máquina','Bíceps',1],['rosca-polia','Rosca na polia','Bíceps',1],['rosca-polia-alta','Rosca na polia alta (bilateral)','Bíceps',1],['triceps-pulley','Tríceps pulley (corda)','Tríceps',1],['triceps-pulley-barra','Tríceps pulley (barra reta)','Tríceps',1],['triceps-maquina','Tríceps na máquina','Tríceps',1],['triceps-testa','Tríceps testa','Tríceps',0],['triceps-frances','Tríceps francês','Tríceps',0],['triceps-frances-polia','Tríceps francês na polia','Tríceps',1],['mergulho','Mergulho (paralelas)','Tríceps',0],['mergulho-assistido','Mergulho assistido (máquina)','Tríceps',1],['supino-fechado','Supino fechado','Tríceps',0],['abdominal','Abdominal supra','Core',0],['abdominal-polia','Abdominal na polia','Core',1],['abdominal-maquina','Abdominal na máquina','Core',1],['rotacao-tronco','Rotação de tronco na máquina','Core',1],['elevacao-pernas','Elevação de pernas','Core',0],['prancha','Prancha','Core',0],['prancha-lateral','Prancha lateral','Core',0],['hollow','Hollow hold (canoa)','Core',0],['cadeira-isometrica','Cadeira isométrica na parede','Pernas',0],['suspensao-barra','Suspensão na barra','Antebraço',0],['isometria-panturrilha','Isometria de panturrilha','Panturrilha',0]].map(([id,n,m,q])=>({id,n,m,q}));
+const EX=[['supino-reto','Supino reto (barra)','Peito',0],['supino-inclinado','Supino inclinado (halteres)','Peito',0],['supino-declinado','Supino declinado','Peito',0],['crucifixo','Crucifixo (halteres)','Peito',0],['flexao','Flexão de braço','Peito',0],['supino-reto-halter','Supino reto (halteres)','Peito',0],['supino-maquina','Supino reto na máquina','Peito',1],['supino-inclinado-maquina','Supino inclinado na máquina','Peito',1],['chest-press','Chest press articulado','Peito',1],['peck-deck','Peck deck (voador)','Peito',1],['crossover','Crossover na polia','Peito',1],['crossover-baixo','Crossover polia baixa','Peito',1],['supino-smith','Supino no Smith','Peito',1],['puxada-frente','Puxada frente (polia)','Costas',1],['puxada-triangulo','Puxada com triângulo','Costas',1],['puxada-articulada','Puxada alta articulada (máquina)','Costas',1],['barra-fixa','Barra fixa','Costas',0],['graviton','Barra fixa assistida (graviton)','Costas',1],['remada-curvada','Remada curvada (barra)','Costas',0],['remada-baixa','Remada baixa (polia)','Costas',1],['remada-maquina','Remada sentada na máquina','Costas',1],['remada-articulada','Remada articulada (máquina)','Costas',1],['remada-cavalinho','Remada cavalinho (T-bar)','Costas',1],['remada-unilateral','Remada unilateral (halter)','Costas',0],['levantamento-terra','Levantamento terra','Costas',0],['pulldown','Pulldown braço estendido','Costas',1],['lombar','Extensão lombar (banco romano)','Costas',1],['agachamento','Agachamento livre','Pernas',0],['agachamento-smith','Agachamento no Smith','Pernas',1],['leg-press','Leg press 45°','Pernas',1],['leg-press-horizontal','Leg press horizontal','Pernas',1],['hack','Agachamento hack (máquina)','Pernas',1],['pendulo','Agachamento pêndulo','Pernas',1],['cadeira-extensora','Cadeira extensora','Pernas',1],['mesa-flexora','Mesa flexora','Pernas',1],['cadeira-flexora','Cadeira flexora','Pernas',1],['flexora-em-pe','Flexora em pé (unilateral)','Pernas',1],['adutora','Cadeira adutora','Pernas',1],['stiff','Stiff','Pernas',0],['afundo','Afundo (halteres)','Pernas',0],['bulgaro','Agachamento búlgaro','Pernas',0],['panturrilha','Panturrilha em pé (máquina)','Panturrilha',1],['panturrilha-sentado','Panturrilha sentado (máquina)','Panturrilha',1],['panturrilha-leg','Panturrilha no leg press','Panturrilha',1],['panturrilha-smith','Panturrilha no smith','Panturrilha',1],['panturrilha-halter','Panturrilha em pé (halteres)','Panturrilha',0],['panturrilha-uni','Panturrilha unilateral no degrau','Panturrilha',0],['rosca-punho','Rosca de punho (barra)','Antebraço',0],['rosca-punho-inv','Rosca de punho inversa','Antebraço',0],['rosca-inversa','Rosca inversa (barra)','Antebraço',0],['rosca-punho-polia','Rosca de punho na polia','Antebraço',1],['farmer-walk','Caminhada do fazendeiro','Antebraço',0],['hand-grip','Hand grip','Antebraço',0],['esteira-corrida','Esteira (corrida)','Cardio',1],['esteira-caminhada','Esteira (caminhada)','Cardio',1],['bike','Bicicleta ergométrica','Cardio',1],['eliptico','Elíptico (transport)','Cardio',1],['escada','Escada (simulador)','Cardio',1],['remo-ergo','Remo ergômetro','Cardio',1],['spinning','Spinning','Cardio',1],['corda','Pular corda','Cardio',0],['corrida','Corrida ao ar livre','Cardio',0],['caminhada','Caminhada ao ar livre','Cardio',0],['natacao','Natação','Cardio',0],['hiit','HIIT / circuito','Cardio',0],['elevacao-pelvica','Elevação pélvica (barra)','Glúteos',0],['elevacao-pelvica-maquina','Elevação pélvica na máquina','Glúteos',1],['abdutora','Cadeira abdutora','Glúteos',1],['gluteo-maquina','Glúteo na máquina (coice)','Glúteos',1],['gluteo-polia','Glúteo na polia (coice)','Glúteos',1],['desenvolvimento','Desenvolvimento (halteres)','Ombros',0],['desenvolvimento-militar','Desenvolvimento militar (barra)','Ombros',0],['desenvolvimento-maquina','Desenvolvimento na máquina','Ombros',1],['desenvolvimento-smith','Desenvolvimento no Smith','Ombros',1],['elevacao-lateral','Elevação lateral (halteres)','Ombros',0],['elevacao-lateral-maquina','Elevação lateral na máquina','Ombros',1],['elevacao-lateral-polia','Elevação lateral na polia','Ombros',1],['elevacao-frontal','Elevação frontal','Ombros',0],['crucifixo-inverso','Crucifixo inverso (halteres)','Ombros',0],['voador-inverso','Voador inverso (máquina)','Ombros',1],['face-pull','Face pull','Ombros',1],['encolhimento','Encolhimento (halteres)','Ombros',0],['encolhimento-maquina','Encolhimento na máquina','Ombros',1],['rosca-direta','Rosca direta (barra)','Bíceps',0],['rosca-alternada','Rosca alternada','Bíceps',0],['rosca-martelo','Rosca martelo','Bíceps',0],['rosca-scott','Rosca Scott (barra)','Bíceps',0],['rosca-scott-maquina','Rosca Scott na máquina','Bíceps',1],['rosca-polia','Rosca na polia','Bíceps',1],['rosca-polia-alta','Rosca na polia alta (bilateral)','Bíceps',1],['triceps-pulley','Tríceps pulley (corda)','Tríceps',1],['triceps-pulley-barra','Tríceps pulley (barra reta)','Tríceps',1],['triceps-maquina','Tríceps na máquina','Tríceps',1],['triceps-testa','Tríceps testa','Tríceps',0],['triceps-frances','Tríceps francês','Tríceps',0],['triceps-frances-polia','Tríceps francês na polia','Tríceps',1],['mergulho','Mergulho (paralelas)','Tríceps',0],['mergulho-assistido','Mergulho assistido (máquina)','Tríceps',1],['supino-fechado','Supino fechado','Tríceps',0],['abdominal','Abdominal supra','Core',0],['abdominal-polia','Abdominal na polia','Core',1],['abdominal-maquina','Abdominal na máquina','Core',1],['rotacao-tronco','Rotação de tronco na máquina','Core',1],['elevacao-pernas','Elevação de pernas','Core',0],['prancha','Prancha','Core',0],['prancha-lateral','Prancha lateral','Core',0],['hollow','Hollow hold (canoa)','Core',0],['cadeira-isometrica','Cadeira isométrica na parede','Pernas',0],['suspensao-barra','Suspensão na barra','Antebraço',0],['isometria-panturrilha','Isometria de panturrilha','Panturrilha',0]].map(([id,n,m,q])=>({id,n,m,q}));
 const MUS=['Todos','Máquinas','Cardio','Peito','Costas','Pernas','Panturrilha','Glúteos','Ombros','Bíceps','Tríceps','Antebraço','Core'];
 // tipos de série: aquecimento e preparação não contam para volume nem recordes
 const STYPES=[['w','W','Aquecimento','Carga leve para aquecer. Não conta no volume nem nos recordes.'],['p','P','Preparação','Aproximação da carga antes das séries válidas. Não conta no volume nem nos recordes.'],['n','1','Série válida','Série de trabalho normal.'],['f','F','Até a falha','Série válida levada até não conseguir mais repetições.'],['d','D','Drop set','Série válida em que você reduz a carga e continua sem descanso.']];
@@ -367,7 +368,7 @@ function saveActive(now){
 const allEx=()=>EX.concat(S.prof.customEx||[]);
 const exById=id=>allEx().find(e=>e.id===id)||{id,n:id,m:''};
 const isCardio=id=>exById(id).m==='Cardio';
-const TIMED=new Set(['prancha','prancha-lateral','hollow','cadeira-isometrica','suspensao-barra','isometria-panturrilha']);
+const TIMED=new Set(['farmer-walk','prancha','prancha-lateral','hollow','cadeira-isometrica','suspensao-barra','isometria-panturrilha']);
 const isTimed=id=>TIMED.has(id)||!!exById(id).tm;
 const secTxt=v=>{v=Math.round(num(v));return v>=60?Math.floor(v/60)+':'+pad(v%60)+' min':v+' s'};
 const isWork=s=>s.done&&s.t!=='w'&&s.t!=='p';
@@ -1622,7 +1623,14 @@ function perfilHTML(){
   <div class="row"><button class="btn" data-a="exp">Copiar backup</button><button class="btn" data-a="dl">Baixar arquivo</button></div>
   <label class="l" for="impf">Restaurar de arquivo</label><input class="f" type="file" id="impf" accept=".json,application/json">
   <label class="l" for="imp">Colar backup</label><textarea class="f" id="imp" placeholder='{"prof":…}'></textarea>
-  <button class="btn ghost wide" data-a="imp">${delArm==='imp'?'Confirmar: isso substitui os dados atuais':'Importar backup'}</button></div>`;
+  <button class="btn ghost wide" data-a="imp">${delArm==='imp'?'Confirmar: isso substitui os dados atuais':'Importar backup'}</button></div>
+ <h2>Trazer treinos de outro app</h2>
+ <div class="card"><p style="margin:0 0 10px">Importe seu histórico do <b>Hevy</b> ou do <b>Strong</b>. Assim a sugestão de carga, os recordes e os gráficos já funcionam com tudo o que você treinou antes.</p>
+  <p class="note" style="margin-top:0">No Hevy: Perfil → engrenagem → Exportar e importar dados → Exportar treinos. No Strong: Configurações → Exportar dados. Depois escolha o arquivo .csv aqui.</p>
+  <label class="btn blue wide" for="hevyf">Escolher arquivo CSV</label><input type="file" id="hevyf" accept=".csv,text/csv,text/plain" hidden></div>
+ <h2>Excluir conta</h2>
+ <div class="card"><p style="margin:0 0 10px">Apaga para sempre sua conta e tudo o que está nela: treinos, dieta, medidas, fotos, rotinas, check-ins e comentários.</p>
+  <button class="btn ghost wide danger" data-a="del-open">Excluir minha conta</button></div>`;
 }
 
 /* ---------- eventos ---------- */
@@ -1834,6 +1842,144 @@ function ranking(c){
  for(const k of S.chk){if(k.date<c.start||k.date>c.end)continue;const r=m[k.uid];if(!r)continue;r.days.add(k.date);r.n++;r.min+=num(k.dur)}
  return Object.values(m).map(r=>({...r,pts:c.scoring==='checkins'?r.n:c.scoring==='min'?Math.round(r.min):r.days.size})).sort((a,b)=>b.pts-a.pts||uName(a.uid).localeCompare(uName(b.uid)));
 }
+/* ---------- Importar do Hevy / Strong ---------- */
+// nomes do Hevy/Strong (em inglês) → exercícios do app
+const HEVY={'bench press (barbell)':'supino-reto','incline bench press (dumbbell)':'supino-inclinado','incline bench press (barbell)':'supino-inclinado','decline bench press (barbell)':'supino-declinado',
+ 'chest fly (dumbbell)':'crucifixo','push up':'flexao','bench press (dumbbell)':'supino-reto-halter','chest press (machine)':'supino-maquina','incline chest press (machine)':'supino-inclinado-maquina',
+ 'iso-lateral chest press (machine)':'chest-press','butterfly (pec deck)':'peck-deck','chest fly (machine)':'peck-deck','cable fly crossovers':'crossover','cable crossover':'crossover','low cable fly crossovers':'crossover-baixo',
+ 'bench press (smith machine)':'supino-smith','lat pulldown (cable)':'puxada-frente','lat pulldown - close grip (cable)':'puxada-triangulo','lat pulldown (machine)':'puxada-articulada','pull up':'barra-fixa','chin up':'barra-fixa',
+ 'pull up (assisted)':'graviton','assisted pull up':'graviton','bent over row (barbell)':'remada-curvada','seated cable row - v grip (cable)':'remada-baixa','seated row (cable)':'remada-baixa','seated cable row':'remada-baixa',
+ 'seated row (machine)':'remada-maquina','iso-lateral row (machine)':'remada-articulada','t bar row':'remada-cavalinho','dumbbell row':'remada-unilateral','bent over row (dumbbell)':'remada-unilateral',
+ 'deadlift (barbell)':'levantamento-terra','deadlift':'levantamento-terra','straight arm lat pulldown (cable)':'pulldown','back extension (hyperextension)':'lombar','back extension':'lombar',
+ 'squat (barbell)':'agachamento','full squat':'agachamento','squat (smith machine)':'agachamento-smith','leg press (machine)':'leg-press','leg press':'leg-press','leg press horizontal (machine)':'leg-press-horizontal',
+ 'hack squat (machine)':'hack','hack squat':'hack','pendulum squat (machine)':'pendulo','leg extension (machine)':'cadeira-extensora','lying leg curl (machine)':'mesa-flexora','seated leg curl (machine)':'cadeira-flexora',
+ 'standing leg curls':'flexora-em-pe','hip adduction (machine)':'adutora','hip abduction (machine)':'abdutora','romanian deadlift (barbell)':'stiff','romanian deadlift (dumbbell)':'stiff','stiff leg deadlift':'stiff',
+ 'lunge (dumbbell)':'afundo','walking lunge (dumbbell)':'afundo','bulgarian split squat':'bulgaro','standing calf raise (machine)':'panturrilha','standing calf raise':'panturrilha','seated calf raise':'panturrilha-sentado','seated calf raise (machine)':'panturrilha-sentado',
+ 'calf press (machine)':'panturrilha-leg','standing calf raise (smith)':'panturrilha-smith','standing calf raise (dumbbell)':'panturrilha-halter','single leg standing calf raise':'panturrilha-uni',
+ 'wrist curl (barbell)':'rosca-punho','reverse wrist curl (barbell)':'rosca-punho-inv','reverse curl (barbell)':'rosca-inversa','farmers walk':'farmer-walk',
+ 'treadmill':'esteira-corrida','walking':'caminhada','running':'corrida','cycling':'bike','stationary bike':'bike','elliptical trainer':'eliptico','stair machine':'escada','rowing machine':'remo-ergo','spinning':'spinning','jump rope':'corda','swimming':'natacao','hiit':'hiit',
+ 'hip thrust (barbell)':'elevacao-pelvica','hip thrust':'elevacao-pelvica','hip thrust (machine)':'elevacao-pelvica-maquina','glute kickback (machine)':'gluteo-maquina','glute kickback (cable)':'gluteo-polia',
+ 'shoulder press (dumbbell)':'desenvolvimento','seated shoulder press (dumbbell)':'desenvolvimento','overhead press (barbell)':'desenvolvimento-militar','overhead press (dumbbell)':'desenvolvimento','shoulder press (machine plates)':'desenvolvimento-maquina','shoulder press (machine)':'desenvolvimento-maquina',
+ 'overhead press (smith machine)':'desenvolvimento-smith','lateral raise (dumbbell)':'elevacao-lateral','lateral raise (machine)':'elevacao-lateral-maquina','lateral raise (cable)':'elevacao-lateral-polia','single arm lateral raise (cable)':'elevacao-lateral-polia',
+ 'front raise (dumbbell)':'elevacao-frontal','rear delt reverse fly (dumbbell)':'crucifixo-inverso','rear delt reverse fly (machine)':'voador-inverso','face pull':'face-pull','shrug (dumbbell)':'encolhimento','shrug (machine)':'encolhimento-maquina',
+ 'bicep curl (barbell)':'rosca-direta','bicep curl (dumbbell)':'rosca-alternada','hammer curl (dumbbell)':'rosca-martelo','preacher curl (barbell)':'rosca-scott','preacher curl (machine)':'rosca-scott-maquina','bicep curl (cable)':'rosca-polia',
+ 'triceps rope pushdown':'triceps-pulley','triceps pushdown':'triceps-pulley-barra','triceps extension (machine)':'triceps-maquina','skullcrusher (barbell)':'triceps-testa','skullcrusher (dumbbell)':'triceps-testa',
+ 'overhead triceps extension (dumbbell)':'triceps-frances','triceps extension (dumbbell)':'triceps-frances','triceps extension (cable)':'triceps-frances-polia','triceps dip':'mergulho','chest dip':'mergulho','triceps dip (assisted)':'mergulho-assistido','chest dip (assisted)':'mergulho-assistido',
+ 'bench press - close grip (barbell)':'supino-fechado','close grip bench press':'supino-fechado','crunch':'abdominal','cable crunch':'abdominal-polia','crunch (machine)':'abdominal-maquina','torso rotation':'rotacao-tronco',
+ 'leg raise parallel bars':'elevacao-pernas','lying leg raise':'elevacao-pernas','hanging leg raise':'elevacao-pernas','plank':'prancha','side plank':'prancha-lateral','hollow body hold':'hollow','wall sit':'cadeira-isometrica','dead hang':'suspensao-barra'};
+function csvParse(t){
+ t=t.replace(/^\uFEFF/,'');const first=t.slice(0,t.indexOf('\n')>0?t.indexOf('\n'):t.length),d=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':',';
+ const rows=[];let row=[],f='',q=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];
+  if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+  else if(ch==='"')q=true;else if(ch===d){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x!==''))rows.push(row);row=[]}else f+=ch}
+ row.push(f);if(row.some(x=>x!==''))rows.push(row);return rows;
+}
+const MON={jan:0,feb:1,fev:1,mar:2,apr:3,abr:3,may:4,mai:4,jun:5,jul:6,aug:7,ago:7,sep:8,set:8,oct:9,out:9,nov:10,dec:11,dez:11};
+function parseWhen(v){
+ v=String(v||'').trim();if(!v)return NaN;let m=/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(v);if(m)return+new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]);
+ m=/(\d{1,2})\s+(?:de\s+)?([A-Za-zçÇ]{3})[a-zç.]*\s+(?:de\s+)?(\d{4}),?\s+(\d{1,2}):(\d{2})/.exec(v);if(m&&MON[m[2].toLowerCase()]!=null)return+new Date(+m[3],MON[m[2].toLowerCase()],+m[1],+m[4],+m[5]);
+ const d=Date.parse(v);return isNaN(d)?NaN:d;
+}
+function guessMus(n){n=n.toLowerCase();const R=[[/calf/,'Panturrilha'],[/wrist|grip|farmer/,'Antebraço'],[/tricep|pushdown|skull|dip/,'Tríceps'],[/curl/,'Bíceps'],[/bench|chest|fly|push ?up|pec/,'Peito'],[/row|pull|lat |deadlift|back/,'Costas'],
+ [/squat|leg|lunge|step|quad|hamstring/,'Pernas'],[/hip thrust|glute|abduct/,'Glúteos'],[/shoulder|lateral|overhead|delt|shrug|raise|press/,'Ombros'],[/crunch|plank|ab |abs|core|sit ?up/,'Core'],[/run|walk|bike|cycl|ellip|stair|row(ing)? machine|swim|rope|cardio/,'Cardio']];
+ for(const [r,m] of R)if(r.test(n))return m;return'Core'}
+function parseImport(text){
+ const rows=csvParse(text);if(rows.length<2)throw new Error('vazio');const H=rows[0].map(h=>h.trim().toLowerCase()),col=n=>H.indexOf(n);
+ const hevy=col('exercise_title')>=0,strong=col('exercise name')>=0;if(!hevy&&!strong)throw new Error('formato');
+ const C=hevy?{t:col('title'),s:col('start_time'),e:col('end_time'),x:col('exercise_title'),st:col('set_type'),kg:col('weight_kg'),lb:col('weight_lbs'),r:col('reps'),km:col('distance_km'),mi:col('distance_miles'),sec:col('duration_seconds'),ss:col('superset_id')}
+  :{t:col('workout name'),s:col('date'),dur:col('duration'),x:col('exercise name'),so:col('set order'),kg:col('weight'),r:col('reps'),km:col('distance'),sec:col('seconds')};
+ const W=new Map(),names=new Map();
+ for(const r of rows.slice(1)){
+  const start=parseWhen(r[C.s]),xn=(r[C.x]||'').trim();if(isNaN(start)||!xn)continue;const key=start+'|'+(r[C.t]||'');
+  let w=W.get(key);if(!w){let end=hevy?parseWhen(r[C.e]):NaN;if(!hevy&&C.dur>=0){const dv=String(r[C.dur]||''),h=/(\d+)\s*h/.exec(dv),mm=/(\d+)\s*m/.exec(dv),sc=/^\d+$/.test(dv.trim())?+dv:0;end=start+((h?+h[1]*3600:0)+(mm?+mm[1]*60:0)+sc)*1000}
+   w={name:(r[C.t]||'Treino').trim().slice(0,60)||'Treino',start,end:isNaN(end)||end<=start?start+3600e3:end,ex:[],byName:{}};W.set(key,w)}
+  const k=xn.toLowerCase();names.set(k,xn);let e=w.byName[k];if(!e){e=w.byName[k]={n:xn,sets:[],ss:hevy&&C.ss>=0?r[C.ss]:''};w.ex.push(e)}
+  const num2=v=>num(String(v||'').replace(',','.'));let kg=C.kg>=0?num2(r[C.kg]):0;if(!kg&&C.lb>=0)kg=Math.round(num2(r[C.lb])*.4536*4)/4;
+  const st=hevy?String(r[C.st]||'').toLowerCase():String(r[C.so]||'').toUpperCase(),t=hevy?(st==='warmup'?'w':st==='failure'?'f':st==='dropset'?'d':''):(st==='W'?'w':st==='F'?'f':st==='D'?'d':'');
+  e.sets.push({kg,r:num2(r[C.r]),km:C.km>=0?num2(r[C.km]):(C.mi>=0?num2(r[C.mi])*1.609:0),sec:C.sec>=0?num2(r[C.sec]):0,t});
+ }
+ // resolve exercícios: tabela, exercícios próprios com o mesmo nome, ou cria novos
+ const map={},nova=[],mine=S.prof.customEx||[];
+ for(const [k,n] of names){if(HEVY[k]){map[k]=HEVY[k];continue}const c=mine.find(x=>x.n.toLowerCase()===k)||nova.find(x=>x.n.toLowerCase()===k);if(c){map[k]=c.id;continue}
+  const m=guessMus(n),x={id:'c-'+uidGen(),n:n.slice(0,60),m,q:/machine|cable|smith/i.test(n)?1:0};if(/plank|hold|hang|wall sit/i.test(n))x.tm=1;nova.push(x);map[k]=x.id}
+ const isC=id=>{const e=EX.find(x=>x.id===id)||nova.find(x=>x.id===id)||mine.find(x=>x.id===id);return e&&e.m==='Cardio'},isT=id=>TIMED.has(id)||!!(nova.find(x=>x.id===id)||mine.find(x=>x.id===id)||{}).tm;
+ const ws=[...W.values()].map(w=>{let ssN=0;const ssMap={};const ex=w.ex.map(e=>{const id=map[e.n.toLowerCase()],c=isC(id),tm=isT(id);
+   const sets=c?[{km:Math.round(e.sets.reduce((a,x)=>a+x.km,0)*100)/100,min:Math.round(e.sets.reduce((a,x)=>a+x.sec,0)/60)||0,done:true}]:e.sets.map(x=>{const o={kg:x.kg,r:tm?(x.sec||x.r):x.r,done:true};if(x.t)o.t=x.t;return o}).filter(x=>num(x.r)>0);
+   const o={id,sets};if(e.ss!==''&&e.ss!=null){ssMap[e.ss]=ssMap[e.ss]||'h'+(++ssN);o.ss=ssMap[e.ss]}return o}).filter(e=>e.sets.length&&(!isC(e.id)||e.sets[0].min||e.sets[0].km));
+  const o={name:w.name,start:w.start,end:w.end,ex,imp:1};o.vol=Math.round(wVol(o));const cm=ex.filter(e=>isC(e.id)).reduce((a,e)=>a+num(e.sets[0].min),0);if(cm)o.cmin=cm;o.prs=0;o.xp=100+Math.min(150,Math.round(o.vol/100));return o}).filter(w=>w.ex.length);
+ // bi-set só vale com 2+ exercícios no grupo
+ for(const w of ws){const cnt={};for(const e of w.ex)if(e.ss)cnt[e.ss]=(cnt[e.ss]||0)+1;for(const e of w.ex)if(e.ss&&cnt[e.ss]<2)delete e.ss}
+ const used=new Set(ws.flatMap(w=>w.ex.map(e=>e.id)));
+ return{app:hevy?'Hevy':'Strong',ws:ws.sort((a,b)=>a.start-b.start),nova:nova.filter(x=>used.has(x.id)),known:[...used].filter(id=>!id.startsWith('c-')).length};
+}
+function openImport(res){
+ S.imp=res;const dup=res.ws.filter(w=>S.w['w-'+w.start]).length,nw=res.ws.length-dup;
+ openSheet(`<div class="shead"><h2>Importar do ${res.app}</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
+ ${res.ws.length?`<div class="prg"><div><b>${nw}</b><span>treino${nw===1?'':'s'} novo${nw===1?'':'s'}</span></div><div><b>${dShort(dkey(new Date(res.ws[0].start)))}</b><span>a ${dShort(dkey(new Date(res.ws[res.ws.length-1].start)))}</span></div></div>
+ ${dup?`<p class="note">${dup} treino${dup>1?'s':''} já existe${dup>1?'m':''} no app (mesmo dia e horário) e ser${dup>1?'ão':'á'} pulado${dup>1?'s':''}.</p>`:''}
+ <p class="note">${res.known} exercício${res.known===1?'':'s'} reconhecido${res.known===1?'':'s'} automaticamente.${res.nova.length?` ${res.nova.length} ser${res.nova.length>1?'ão':'á'} criado${res.nova.length>1?'s':''} como exercício${res.nova.length>1?'s':''} seu${res.nova.length>1?'s':''} (você pode renomear depois):`:''}</p>
+ ${res.nova.length?`<div class="chips" style="margin-bottom:8px">${res.nova.slice(0,30).map(x=>`<span class="chip" style="cursor:default">${esc(x.n)} · ${esc(x.m)}</span>`).join('')}${res.nova.length>30?`<span class="chip">e mais ${res.nova.length-30}</span>`:''}</div>`:''}
+ <p class="note">Os treinos entram no histórico com a data original e contam para recordes, sugestão de carga, gráficos e XP. Não viram check-in nos desafios.</p>
+ <button class="btn pri wide" data-a="imp-go" ${nw?'':'disabled'}>Importar ${nw} treino${nw===1?'':'s'}</button>`:'<p class="note">Não encontrei treinos nesse arquivo.</p>'}`);
+}
+document.addEventListener('change',async ev=>{
+ if(ev.target.id!=='hevyf'||!ev.target.files[0])return;const f=ev.target.files[0];ev.target.value='';
+ try{openImport(parseImport(await f.text()))}catch(e){console.error(e);toast(e.message==='formato'?'Esse arquivo não parece ser do Hevy nem do Strong.':'Não consegui ler esse arquivo.')}
+});
+const impActions={
+ 'imp-go':()=>{const res=S.imp;if(!res)return;const P=S.prof;P.customEx=(P.customEx||[]).concat(res.nova.filter(x=>!P.customEx.some(y=>y.id===x.id)));saveProf();
+  let n=0;for(const w of res.ws){const id='w-'+w.start;if(S.w[id])continue;S.w[id]=w;put(id,w);n++}
+  S.imp=null;closeSheet();render();toast(`${n} treino${n===1?'':'s'} importado${n===1?'':'s'}.`)}
+};
+
+/* ---------- Excluir conta ---------- */
+function provOf(){const u=auth&&auth.currentUser;const p=u&&u.providerData&&u.providerData[0];return p?p.providerId:(u&&u.email?'password':'google.com')}
+function openDelAcc(){
+ const me=S.user.uid,own=S.chs.filter(c=>c.owner===me&&(c.members||[]).length>1),pw=provOf()==='password';
+ openSheet(`<div class="shead"><h2>Excluir conta</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
+ <p style="margin-top:0">Isso apaga <b>para sempre</b>, sem como recuperar:</p>
+ <ul class="dl"><li>todos os treinos, rotinas e recordes</li><li>dieta, alimentos criados e cardápio</li><li>peso, medidas e fotos de progresso</li><li>seus check-ins, curtidas e comentários nos desafios</li><li>seu login (${esc(S.user.email||'conta Google')})</li></ul>
+ ${own.length?`<p class="note" style="color:var(--ac);font-weight:600">Você é dono de ${own.length===1?'um desafio com outras pessoas':own.length+' desafios com outras pessoas'} (${own.map(c=>esc(c.name)).join(', ')}). ${own.length===1?'Ele será excluído':'Eles serão excluídos'} para todos.</p>`:''}
+ <p class="note">Quer guardar algo antes? Use "Baixar arquivo" em Backup dos dados.</p>
+ ${pw?`<label class="l" for="da-pw">Sua senha</label><input class="f" id="da-pw" type="password" autocomplete="current-password">`:`<p class="note">Vamos pedir para você entrar com o Google de novo, para confirmar que é você.</p>`}
+ <label class="l" for="da-ok">Digite EXCLUIR para confirmar</label><input class="f" id="da-ok" autocomplete="off" autocapitalize="characters">
+ <p class="note" id="da-msg" role="status"></p>
+ <button class="btn wide danger-fill" data-a="del-go">Excluir tudo para sempre</button>`);
+}
+async function deleteAccount(){
+ const msg=t=>{const m=$('#da-msg');if(m)m.textContent=t};
+ if(($('#da-ok').value||'').trim().toUpperCase()!=='EXCLUIR'){msg('Digite EXCLUIR para confirmar.');return}
+ if(!navigator.onLine){msg('Você está sem internet. Conecte-se para excluir a conta.');return}
+ const u=auth.currentUser;if(!u)return;const uid=u.uid,btn=$('[data-a="del-go"]');if(btn)btn.disabled=true;
+ try{msg('Confirmando que é você…');
+  if(provOf()==='password'){const pw=$('#da-pw').value;if(!pw){msg('Digite sua senha.');if(btn)btn.disabled=false;return}await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pw))}
+  else await reauthenticateWithPopup(u,new GoogleAuthProvider());
+ }catch(e){console.error(e);msg(e&&/wrong-password|invalid-credential/.test(e.code||'')?'Senha incorreta.':'Não foi possível confirmar. Tente de novo.');if(btn)btn.disabled=false;return}
+ try{
+  msg('Apagando desafios…');
+  const chs=await getDocs(query(collection(fs,'challenges'),where('members','array-contains',uid)));
+  for(const cd of chs.docs){const c=cd.data(),cid=cd.id,owner=c.owner===uid;
+   const cks=await getDocs(collection(fs,'challenges',cid,'checkins'));
+   for(const k of cks.docs){const d=k.data();if(owner||d.uid===uid){await deleteDoc(k.ref);continue}
+    if((d.likes||[]).includes(uid))await updateDoc(k.ref,{likes:arrayRemove(uid)});
+    for(const x of (d.cm||[]).filter(x=>x&&x.u===uid))await updateDoc(k.ref,{cm:arrayRemove(x)})}
+   const acts=await getDocs(owner?collection(fs,'challenges',cid,'act'):query(collection(fs,'challenges',cid,'act'),where('by','==',uid)));
+   for(const a of acts.docs)await deleteDoc(a.ref);
+   if(owner)await deleteDoc(doc(fs,'challenges',cid));else await updateDoc(doc(fs,'challenges',cid),{members:arrayRemove(uid)});
+  }
+  msg('Apagando treinos, dieta e fotos…');
+  const its=await getDocs(collection(fs,'users',uid,'items'));for(const d of its.docs)await deleteDoc(d.ref);
+  // perfil público: apaga; se as regras antigas não deixarem, deixa em branco
+  try{await deleteDoc(doc(fs,'users',uid))}catch(e){await setDoc(doc(fs,'users',uid),{name:'',lv:0,title:''})}
+  msg('Apagando o login…');
+  stopAll();await deleteUser(u);
+  for(const k of Object.keys(localStorage))if(k.startsWith('ferro.'))localStorage.removeItem(k);
+  closeSheet();S.active=null;S.view='home';toast('Conta excluída. Até mais!');
+ }catch(e){console.error(e);msg('Algo deu errado no meio do caminho. Parte dos dados pode já ter sido apagada. Tente de novo para terminar.');if(btn)btn.disabled=false}
+}
+const delActions={'del-open':()=>openDelAcc(),'del-go':()=>deleteAccount()};
+
 /* ---------- Times nos desafios (o dono do desafio monta; as regras do banco já permitem que ele edite o desafio) ---------- */
 const TCOL=['#ff4d2e','#2f7bff','#1fa35a','#e0a800'],TNAME=['Vermelho','Azul','Verde','Amarelo'];
 const teamsOf=c=>c&&c.teams&&num(c.teams.n)>=2?c.teams:null;
@@ -1972,7 +2118,7 @@ document.addEventListener('change',async ev=>{
 });
 const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>CODE_CH[b%CODE_CH.length]).join('');
-Object.assign(A,planActions,genActions,plcActions,corpoActions,cmActions,repActions,excActions,mesActions,shopActions,holdActions,tmActions);
+Object.assign(A,planActions,genActions,plcActions,corpoActions,cmActions,repActions,excActions,mesActions,shopActions,holdActions,tmActions,impActions,delActions);
 Object.assign(A,{
  'calc-apply':()=>calcApply(),
  google:()=>{signInWithPopup(auth,new GoogleAuthProvider()).catch(authMsg)},
@@ -2030,7 +2176,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=27;
+const APP_V=28;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 

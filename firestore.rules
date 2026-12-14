@@ -7,7 +7,9 @@ service cloud.firestore {
     // Perfil público: nome, nível e título. Qualquer usuário logado lê; só o dono escreve.
     match /users/{uid} {
       allow read: if signed();
-      allow write: if signed() && me() == uid
+      // O dono apaga o próprio perfil ao excluir a conta.
+      allow delete: if signed() && me() == uid;
+      allow create, update: if signed() && me() == uid
         && request.resource.data.keys().hasOnly(['name', 'lv', 'title'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 40;
 
