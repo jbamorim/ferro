@@ -1,5 +1,5 @@
 // Ferro: cache offline. Mude VERSION ao publicar uma nova versão.
-const VERSION = 'ferro-v3';
+const VERSION = 'ferro-v4';
 const CORE = ['./', './index.html', './firebase-config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 // Só estes hosts entram no cache. Firebase (login e banco) sempre vai direto para a rede.
 const CACHE_HOSTS = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];

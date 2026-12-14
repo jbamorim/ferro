@@ -278,6 +278,7 @@ drop:ic('<path d="M12 3s7 7.5 7 12a7 7 0 01-14 0c0-4.5 7-12 7-12z"/>',1),
 bolt:ic('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',1),
 medal:ic('<circle cx="12" cy="15" r="6"/><path d="M8 3h8l-2 6h-4z"/>',1),
 clock:ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+swap:ic('<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>'),
 camera:ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')
 };
 
@@ -296,7 +297,7 @@ const need=L=>75*L*(L-1);
 const defProf=()=>({name:'',weekGoal:4,kcal:2500,p:160,c:290,f:75,water:3000,rest:90,restSound:true,routines:[],customEx:[],customFoods:[],weights:[]});
 
 const S={prof:defProf(),w:{},d:{},active:null,view:'home',tsub:'rot',day:dkey(),prog:null,user:null,chs:[],ch:null,chk:[],chTab:'rank',users:{},authMode:'in',ck:null};
-let finishedAt=0,cancelArm=false,delArm=null,actx=null,authReady=false;
+let swapArm=null,finishedAt=0,cancelArm=false,delArm=null,actx=null,authReady=false;
 let fs=null,auth=null,unsubItems=null,unsubChs=null,unsubChk=null,pendingJoin=null,loaded=false;
 const actKey=()=>'ferro.active.'+(S.user?S.user.uid:'x');
 
@@ -528,9 +529,9 @@ function lineChart(svg,pts,unit){
 const chartRO=new ResizeObserver(ents=>{for(const en of ents){const s=en.target;if(!s.isConnected)continue;if(s.id==='pchart')lineChart(s,progPts(),'kg');if(s.id==='wchart')lineChart(s,(S.prof.weights||[]).slice(-30).map(w=>{const d=parseD(w.d);return{x:d.getDate()+'/'+pad(d.getMonth()+1),y:w.kg}}),'kg')}});
 
 /* ---------- treino ao vivo ---------- */
-function startWorkout(name,exIds,sets){
+function startWorkout(name,exIds,sets,rid){
  if(S.active){S.view='live';render();return}
- S.active={name,start:Date.now(),ex:exIds.map((id,i)=>{const prev=lastSets(id);const n=(sets&&sets[i])||(prev?prev.length:3);return{id,sets:Array.from({length:n},()=>({kg:'',r:'',done:false}))}})};
+ S.active={name,rid:rid||null,start:Date.now(),ex:exIds.map((id,i)=>{const prev=lastSets(id);const n=(sets&&sets[i])||(prev?prev.length:3);return{id,sets:Array.from({length:n},()=>({kg:'',r:'',done:false}))}})};
  saveActive(true);S.view='live';render();window.scrollTo(0,0);primeSound();keepAwake();
 }
 function liveVol(){let v=0,n=0;for(const e of S.active.ex)for(const s of e.sets)if(s.done){v+=num(s.kg)*num(s.r);n++}return{v,n}}
@@ -542,7 +543,8 @@ function liveHTML(){
   <div class="row"><button class="btn ghost" data-a="lv-cancel">${cancelArm?'Confirmar descarte':'Descartar'}</button><button class="btn pri" data-a="lv-finish">${I.check}Finalizar</button></div></div>
  ${a.ex.map((e,i)=>{const ex=exById(e.id),prev=lastSets(e.id,a.start)||[],b=B[e.id];return`<div class="card ex">
   <div class="exh"><div class="info"><h3>${esc(ex.n)}</h3><small>${esc(ex.m)}${b?` · recorde ${b.e1.toFixed(0)} kg 1RM`:' · primeira vez'}</small></div>
-  ${i?`<button class="ib" data-a="lv-up" data-i="${i}" aria-label="Mover para cima">${I.up}</button>`:''}<button class="ib" data-a="lv-rmex" data-i="${i}" aria-label="Remover exercício">${I.x}</button></div>
+  <button class="ib" data-a="lv-swap" data-i="${i}" aria-label="Substituir exercício" title="Substituir">${I.swap}</button>${i?`<button class="ib" data-a="lv-up" data-i="${i}" aria-label="Mover para cima">${I.up}</button>`:''}<button class="ib" data-a="lv-rmex" data-i="${i}" aria-label="Remover exercício">${I.x}</button></div>
+  ${swapArm===i?`<p class="note" style="color:var(--ac);font-weight:600">Este exercício já tem séries feitas. Toque de novo em substituir para trocar e apagar essas séries.</p>`:''}
   <div class="sets"><div class="seth"><span>#</span><span>Anterior</span><span>kg</span><span>reps</span><span></span></div>
   ${e.sets.map((s,j)=>{const p=prev[j];return`<div class="set ${s.done?'done':''}"><span class="sn">${j+1}</span><span class="prev">${p?`${num(p.kg)}×${num(p.r)}`:'—'}</span>
    <input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="kg" value="${esc(s.kg)}" placeholder="${p?num(p.kg):''}" aria-label="Carga série ${j+1}">
@@ -558,6 +560,9 @@ function finishWorkout(){
  const a=S.active,{v,n}=liveVol();
  if(!n){toast('Marque pelo menos uma série como concluída.');return}
  const B=bestsBefore(a.start),prList=[];
+ const rt=a.rid&&S.prof.routines.find(x=>x.id===a.rid),plan=a.ex.map(e=>({id:e.id,sets:e.sets.length}));
+ const rtChanged=rt&&JSON.stringify(rt.ex.map(e=>[e.id,e.sets]))!==JSON.stringify(plan.map(e=>[e.id,e.sets]));
+ S.lastPlan=rtChanged?{rid:rt.id,ex:plan}:null;
  const ex=a.ex.map(e=>({id:e.id,sets:e.sets.filter(s=>s.done).map(s=>({kg:num(s.kg),r:num(s.r),done:true}))})).filter(e=>e.sets.length);
  for(const e of ex){const b=B[e.id];if(!b)continue;let m=0;for(const s of e.sets)m=Math.max(m,e1(s.kg,s.r));if(m>b.e1+.01)prList.push({n:exById(e.id).n,v:m})}
  const before=compute();
@@ -575,6 +580,7 @@ function finishWorkout(){
   <div class="stats" style="font-size:16px"><span><b>${dur(S.w[id].end-a.start)}</b></span><span><b>${fmt(v)}</b> kg de volume</span><span><b>${n}</b> séries</span></div>
   ${prList.length?`<h3 style="margin-top:18px">Recordes pessoais</h3>${prList.map(p=>`<div class="it"><div class="info"><div>${esc(p.n)}</div></div><span class="pr">${p.v.toFixed(1).replace('.',',')} kg 1RM</span></div>`).join('')}`:''}
   ${newB.length?`<h3 style="margin-top:18px">Conquistas desbloqueadas</h3>${newB.map(b=>`<div class="it"><div class="info"><div>${b.n}</div><small>${b.d}</small></div><span class="k">+50 XP</span></div>`).join('')}`:''}
+  ${rtChanged?`<div class="card" id="rt-upd-box"><b>Você mudou exercícios da rotina "${esc(rt.name)}".</b><p class="note" style="margin-top:4px">Quer que a rotina fique assim nas próximas vezes?</p><button class="btn wide" style="margin-top:8px" data-a="rt-upd">Salvar mudanças na rotina</button></div>`:''}
   ${S.chs.some(isActive)?`<button class="btn pri wide" data-a="ck-from-w" data-id="${id}">${I.camera}Fazer check-in nos desafios</button><button class="btn ghost wide" data-a="sheet-x">Agora não</button>`:`<button class="btn pri wide" data-a="sheet-x">Show!</button>`}`);
 }
 
@@ -616,16 +622,16 @@ function drawRest(){
 }
 
 /* seletor de exercícios */
-function openPicker(cb){S.pick={q:'',m:'Todos',sel:[],cb,newEx:false};drawPicker()}
+function openPicker(cb,o={}){S.pick={q:'',m:o.m||'Todos',sel:[],cb,newEx:false,single:!!o.single,title:o.title||'Exercícios',hide:o.hide||null};drawPicker()}
 function drawPicker(keepQ){
  const p=S.pick;
- if(!keepQ)openSheet(`<div class="shead"><h2>Exercícios</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
+ if(!keepQ)openSheet(`<div class="shead"><h2>${esc(p.title)}</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
   <input class="f" id="pk-q" placeholder="Buscar exercício" value="${esc(p.q)}" autocomplete="off">
   <div class="chips" id="pk-m"></div><div id="pk-list"></div>
-  <div style="position:sticky;bottom:-20px;background:var(--bg);padding:10px 0"><button class="btn pri wide" style="margin:0" data-a="pk-ok" id="pk-ok"></button></div>`);
+  <div style="position:sticky;bottom:-20px;background:var(--bg);padding:10px 0${p.single?';display:none':''}"><button class="btn pri wide" style="margin:0" data-a="pk-ok" id="pk-ok"></button></div>`);
  $('#pk-m').innerHTML=MUS.map(m=>`<button class="chip" data-a="pk-m" data-v="${m}" aria-pressed="${p.m===m}">${m}</button>`).join('');
  const q=p.q.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
- const list=allEx().filter(e=>(p.m==='Todos'||(p.m==='Máquinas'?e.q:e.m===p.m))&&(!q||e.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(q)));
+ const list=allEx().filter(e=>e.id!==p.hide&&(p.m==='Todos'||(p.m==='Máquinas'?e.q:e.m===p.m))&&(!q||e.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(q)));
  $('#pk-list').innerHTML=list.map(e=>`<button class="pick" data-a="pk-t" data-id="${esc(e.id)}" aria-pressed="${p.sel.includes(e.id)}"><span class="ck">${p.sel.includes(e.id)?I.check:''}</span><span class="info"><div>${esc(e.n)}</div><small>${esc(e.m)}${e.q?' · máquina ou polia':''}</small></span></button>`).join('')
   +(p.newEx?`<div class="card"><label class="l" for="nx-n">Nome do exercício</label><input class="f" id="nx-n" value="${esc(p.q)}"><label class="l" for="nx-q" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="nx-q" style="width:22px;height:22px">É em máquina ou polia</label><label class="l" for="nx-m">Grupo muscular</label><select class="f" id="nx-m">${MUS.slice(2).map(m=>`<option>${m}</option>`).join('')}</select><button class="btn wide" data-a="nx-save">Criar exercício</button></div>`
   :`<button class="btn ghost wide" data-a="nx-open">${I.plus}Criar exercício personalizado</button>`);
@@ -736,7 +742,7 @@ const A={
  tsub:b=>{S.tsub=b.dataset.v;render()},
  'sheet-x':()=>closeSheet(),
  'start-empty':()=>startWorkout('Treino '+dateLbl(dkey()).toLowerCase(),[]),
- 'rt-start':b=>{const id=b.dataset.id,r=S.prof.routines.find(x=>x.id===id);if(r)startWorkout(r.name,r.ex.map(e=>e.id),r.ex.map(e=>e.sets));else{const t=TPL.find(x=>x.id===id);startWorkout(t.name,t.ex)}},
+ 'rt-start':b=>{const id=b.dataset.id,r=S.prof.routines.find(x=>x.id===id);if(r)startWorkout(r.name,r.ex.map(e=>e.id),r.ex.map(e=>e.sets),r.id);else{const t=TPL.find(x=>x.id===id);startWorkout(t.name,t.ex)}},
  'tpl-copy':b=>{const t=TPL.find(x=>x.id===b.dataset.id);S.prof.routines.push({id:'r'+uidGen(),name:t.name,ex:t.ex.map(id=>({id,sets:3}))});saveProf();render();toast('Modelo copiado para suas rotinas.')},
  'rt-new':()=>openEditor(),
  'rt-edit':b=>openEditor(S.prof.routines.find(x=>x.id===b.dataset.id)),
@@ -748,10 +754,17 @@ const A={
   const r={id:e.id,name:e.name,ex:e.ex};const i=S.prof.routines.findIndex(x=>x.id===e.id);if(i>=0)S.prof.routines[i]=r;else S.prof.routines.push(r);saveProf();closeSheet();render()},
  'ed-del':()=>{const e=S.edit;if(delArm!==e.id){delArm=e.id;drawEditor();return}delArm=null;S.prof.routines=S.prof.routines.filter(x=>x.id!==e.id);saveProf();closeSheet();render()},
  'pk-m':b=>{S.pick.m=b.dataset.v;drawPicker(1)},
- 'pk-t':b=>{const p=S.pick,id=b.dataset.id,i=p.sel.indexOf(id);if(i>=0)p.sel.splice(i,1);else p.sel.push(id);drawPicker(1)},
+ 'lv-swap':b=>{
+  const i=+b.dataset.i,e=S.active.ex[i];
+  if(e.sets.some(s=>s.done)&&swapArm!==i){swapArm=i;render();return}
+  swapArm=null;const ex=exById(e.id);
+  openPicker(ids=>{const id=ids[0],x=S.active.ex[i];if(!id||!x)return;const prev=lastSets(id);const n=Math.max(x.sets.length,prev?prev.length:0)||3;x.id=id;x.sets=Array.from({length:n},()=>({kg:'',r:'',done:false}));saveActive();render();toast(`Trocado por ${exById(id).n}.`)},
+   {single:true,title:'Substituir '+ex.n,m:ex.m&&MUS.includes(ex.m)?ex.m:'Todos',hide:e.id})},
+ 'rt-upd':()=>{const lp=S.lastPlan,r=lp&&S.prof.routines.find(x=>x.id===lp.rid);if(!r)return;r.ex=lp.ex.map(e=>({...e}));saveProf();S.lastPlan=null;const bx=$('#rt-upd-box');if(bx)bx.innerHTML='<b>Rotina atualizada.</b>';toast(`Rotina "${r.name}" atualizada.`)},
+ 'pk-t':b=>{const p=S.pick,id=b.dataset.id;if(p.single){closeSheet();p.cb([id]);return}const i=p.sel.indexOf(id);if(i>=0)p.sel.splice(i,1);else p.sel.push(id);drawPicker(1)},
  'pk-ok':()=>{const p=S.pick;closeSheet();p.cb(p.sel)},
  'nx-open':()=>{S.pick.newEx=true;drawPicker(1);$('#nx-n').focus()},
- 'nx-save':()=>{const n=$('#nx-n').value.trim();if(!n)return;const e={id:'c-'+uidGen(),n,m:$('#nx-m').value,q:$('#nx-q').checked?1:0};S.prof.customEx.push(e);saveProf();S.pick.newEx=false;S.pick.sel.push(e.id);S.pick.q='';$('#pk-q').value='';drawPicker(1)},
+ 'nx-save':()=>{const n=$('#nx-n').value.trim();if(!n)return;const e={id:'c-'+uidGen(),n,m:$('#nx-m').value,q:$('#nx-q').checked?1:0};S.prof.customEx.push(e);saveProf();if(S.pick.single){const p=S.pick;closeSheet();p.cb([e.id]);return}S.pick.newEx=false;S.pick.sel.push(e.id);S.pick.q='';$('#pk-q').value='';drawPicker(1)},
  'lv-addex':()=>openPicker(ids=>{for(const id of ids){const prev=lastSets(id);S.active.ex.push({id,sets:Array.from({length:prev?prev.length:3},()=>({kg:'',r:'',done:false}))})}saveActive();render()}),
  'lv-rmex':b=>{S.active.ex.splice(+b.dataset.i,1);saveActive();render()},
  'lv-up':b=>{const i=+b.dataset.i,e=S.active.ex;[e[i-1],e[i]]=[e[i],e[i-1]];saveActive();render()},
