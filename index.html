@@ -234,6 +234,7 @@ svg.chart{width:100%;height:220px;display:block}
 .cap{margin:8px 0 0}
 .like{margin-top:10px;border:1.5px solid var(--line);background:none;border-radius:99px;min-height:44px;padding:4px 14px;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--mute)}
 .like svg{width:20px;height:20px}.cms{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.cm{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:5px 0;font-size:15px;line-height:1.35}.cm small{color:var(--mute);font-size:12px}.cm .xs{margin-left:auto;min-height:32px;min-width:32px}.lnk{background:none;border:0;color:var(--mute);padding:6px 0;font:inherit;font-size:14px;text-decoration:underline}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.like.on{color:var(--ac);border-color:var(--ac);background:var(--acs)}
+.tdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}.teams .tm{display:flex;align-items:center;gap:10px;padding:8px 0}.tsw{flex:none;width:12px;align-self:stretch;border-radius:6px}.teams .info{flex:1}.teams .lead{color:var(--ok);font-weight:700}.tmrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.tmrow>span{flex:1}.tmrow .chips{margin:0;flex-wrap:nowrap}.tchip{min-width:40px;justify-content:center}.tchip[aria-pressed=true]{background:var(--tc);border-color:var(--tc);color:#fff}
 .rk>div{display:flex;align-items:center;gap:10px;padding:10px 6px;border-top:1px solid var(--line)}.rk>div:first-child{border-top:0}
 .rk .info{flex:1}.rk .wh{margin-bottom:5px}.rk .wh b{white-space:nowrap}
 .rk .me{background:var(--acs);border-radius:12px}
@@ -1833,6 +1834,50 @@ function ranking(c){
  for(const k of S.chk){if(k.date<c.start||k.date>c.end)continue;const r=m[k.uid];if(!r)continue;r.days.add(k.date);r.n++;r.min+=num(k.dur)}
  return Object.values(m).map(r=>({...r,pts:c.scoring==='checkins'?r.n:c.scoring==='min'?Math.round(r.min):r.days.size})).sort((a,b)=>b.pts-a.pts||uName(a.uid).localeCompare(uName(b.uid)));
 }
+/* ---------- Times nos desafios (o dono do desafio monta; as regras do banco já permitem que ele edite o desafio) ---------- */
+const TCOL=['#ff4d2e','#2f7bff','#1fa35a','#e0a800'],TNAME=['Vermelho','Azul','Verde','Amarelo'];
+const teamsOf=c=>c&&c.teams&&num(c.teams.n)>=2?c.teams:null;
+const teamIdx=(c,u)=>{const t=teamsOf(c);if(!t||!t.of)return-1;const v=t.of[u];return v==null||v>=t.n?-1:+v};
+const tName=(t,i)=>(t.names&&t.names[i])||'Time '+TNAME[i];
+const tDot=(c,u)=>{const i=teamIdx(c,u);return i<0?'':`<i class="tdot" style="background:${TCOL[i]}" title="${esc(tName(teamsOf(c),i))}"></i>`};
+function teamRank(c,R){const t=teamsOf(c);if(!t)return null;const out=[];for(let i=0;i<t.n;i++){const ms=R.filter(r=>teamIdx(c,r.uid)===i),sum=ms.reduce((a,r)=>a+r.pts,0);out.push({i,n:ms.length,sum,pts:t.score==='avg'?(ms.length?Math.round(sum/ms.length*10)/10:0):sum})}return out.sort((a,b)=>b.pts-a.pts||a.i-b.i)}
+function teamsHTML(c,R,SC,me){
+ const t=teamsOf(c);if(!t)return'';const TR=teamRank(c,R),top=Math.max(1,...TR.map(x=>x.pts)),free=(c.members||[]).filter(u=>teamIdx(c,u)<0),lead=TR[0].pts>0&&(TR.length<2||TR[0].pts>TR[1].pts);
+ return`<div class="card teams"><div class="wh"><h3>Placar dos times</h3><small>${t.score==='avg'?'média por pessoa':'soma dos pontos'}</small></div>
+ ${TR.map((x,k)=>`<div class="tm"><span class="tsw" style="background:${TCOL[x.i]}"></span><div class="info"><div class="wh"><span><b>${esc(tName(t,x.i))}</b>${k===0&&lead?' <small class="lead">na frente</small>':''}<small> · ${x.n} pessoa${x.n===1?'':'s'}</small></span><b>${String(x.pts).replace('.',',')} <small>${t.score==='avg'?'por pessoa':x.pts===1?SC[2]:SC[1]}</small></b></div><div class="bar"><i style="width:${x.pts/top*100}%;background:${TCOL[x.i]}"></i></div></div></div>`).join('')}
+ ${free.length?`<p class="note" style="margin-bottom:0">${free.length} pessoa${free.length>1?'s':''} sem time${c.owner===me?'':': o dono do desafio escolhe'}.</p>`:''}
+ ${c.owner===me?`<button class="btn ghost wide" style="margin-top:10px" data-a="tm-open">${free.length?'Colocar quem está sem time':'Editar times'}</button>`:''}</div>`;
+}
+function snakeTeams(c,n){
+ const R=ranking(c),lv=u=>num((S.users[u]||{}).lv);const ms=(c.members||[]).slice().sort(()=>Math.random()-.5).sort((a,b)=>((R.find(r=>r.uid===b)||{}).pts||0)-((R.find(r=>r.uid===a)||{}).pts||0)||lv(b)-lv(a));
+ const of={};ms.forEach((u,k)=>{const r=Math.floor(k/n),p=k%n;of[u]=r%2?n-1-p:p});return of;
+}
+function openTeams(){
+ const c=S.chs.find(x=>x.id===S.ch);if(!c)return;const t=S.tmEdit||(S.tmEdit=clone(teamsOf(c)||{n:2,names:[],score:'sum',of:{}}));
+ openSheet(`<div class="shead"><h2>Times</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
+ <label class="l">Quantos times</label><div class="chips">${[2,3,4].map(n=>`<button class="chip" data-a="tm-n" data-v="${n}" aria-pressed="${t.n===n}">${n} times</button>`).join('')}</div>
+ <div class="grid2">${Array.from({length:t.n},(_,i)=>`<div><label class="l" for="tm-nm${i}"><i class="tdot" style="background:${TCOL[i]}"></i> Nome do time</label><input class="f" id="tm-nm${i}" maxlength="24" placeholder="Time ${TNAME[i]}" value="${esc((t.names||[])[i]||'')}"></div>`).join('')}</div>
+ <label class="l">Placar</label><div class="chips"><button class="chip" data-a="tm-sc" data-v="sum" aria-pressed="${t.score!=='avg'}">Soma dos pontos</button><button class="chip" data-a="tm-sc" data-v="avg" aria-pressed="${t.score==='avg'}">Média por pessoa</button></div>
+ <p class="note">Use média quando os times tiverem tamanhos diferentes, para ficar justo.</p>
+ <div class="wh" style="margin-top:14px"><h3>Quem joga em qual time</h3><button class="lnk" data-a="tm-draw">Sortear equilibrado</button></div>
+ ${(c.members||[]).map(u=>`<div class="tmrow">${avatar(u)}<span>${esc(uName(u))}</span><div class="chips">${Array.from({length:t.n},(_,i)=>`<button class="chip tchip" style="--tc:${TCOL[i]}" data-a="tm-set" data-u="${esc(u)}" data-v="${i}" aria-pressed="${t.of[u]===i}" aria-label="${esc(uName(u))} no time ${i+1}">${i+1}</button>`).join('')}</div></div>`).join('')}
+ <p class="note">Quem entrar depois aparece aqui sem time até você escolher.</p>
+ <button class="btn pri wide" data-a="tm-save">Salvar times</button>
+ ${teamsOf(c)?`<button class="btn ghost wide" style="margin-top:8px" data-a="tm-off">${delArm==='tm-off'?'Toque de novo para voltar ao modo individual':'Desativar times'}</button>`:''}`);
+}
+const tmKeepNames=()=>{const t=S.tmEdit;if(!t)return;t.names=Array.from({length:t.n},(_,i)=>{const el=$('#tm-nm'+i);return el?el.value.trim().slice(0,24):(t.names||[])[i]||''})};
+const tmActions={
+ 'tm-open':()=>{S.tmEdit=null;delArm=null;openTeams()},
+ 'tm-n':b=>{tmKeepNames();const t=S.tmEdit;t.n=+b.dataset.v;for(const u in t.of)if(t.of[u]>=t.n)delete t.of[u];openTeams()},
+ 'tm-sc':b=>{tmKeepNames();S.tmEdit.score=b.dataset.v;openTeams()},
+ 'tm-set':b=>{tmKeepNames();S.tmEdit.of[b.dataset.u]=+b.dataset.v;openTeams()},
+ 'tm-draw':()=>{tmKeepNames();const c=S.chs.find(x=>x.id===S.ch);S.tmEdit.of=snakeTeams(c,S.tmEdit.n);openTeams();toast('Times sorteados. Confira e salve.')},
+ 'tm-save':()=>{tmKeepNames();const c=S.chs.find(x=>x.id===S.ch),t=S.tmEdit;if(!c||!t)return;const of={};for(const u of c.members||[])if(t.of[u]!=null&&t.of[u]<t.n)of[u]=t.of[u];
+  const v={n:t.n,names:t.names.slice(0,t.n),score:t.score==='avg'?'avg':'sum',of};c.teams=v;S.tmEdit=null;closeSheet();render();
+  updateDoc(doc(fs,'challenges',c.id),{teams:v}).then(()=>toast('Times salvos.')).catch(e=>{console.error(e);toast('Não foi possível salvar os times.')})},
+ 'tm-off':()=>{if(delArm!=='tm-off'){delArm='tm-off';openTeams();return}delArm=null;const c=S.chs.find(x=>x.id===S.ch);if(!c)return;c.teams=null;S.tmEdit=null;closeSheet();render();updateDoc(doc(fs,'challenges',c.id),{teams:null}).catch(()=>toast('Não foi possível agora.'))}
+};
+
 function openChallenge(cid){
  S.ch=cid;S.view='ch';S.chTab='rank';S.chk=[];
  if(unsubChk)unsubChk();
@@ -1853,7 +1898,7 @@ function chHTML(){
    <div class="faces">${(c.members||[]).slice(0,8).map(avatar).join('')}</div></button>`).join('')
   :`<div class="card empty">Crie um desafio, mande o código para seus amigos e vejam quem treina mais. Cada treino vira um check-in com foto no feed do grupo.</div>`}`;
  }
- const me=S.user.uid,R=ranking(c),SC=SCORE[c.scoring]||SCORE.dias,top=Math.max(1,R[0]?R[0].pts:1),pos=R.findIndex(r=>r.uid===me)+1;
+ const me=S.user.uid,R=ranking(c),SC=SCORE[c.scoring]||SCORE.dias,top=Math.max(1,R[0]?R[0].pts:1),pos=(()=>{const r=R.find(x=>x.uid===me);return r?R.filter(x=>x.pts>r.pts).length+1:0})();
  const seg=`<div class="seg">${[['rank','Ranking'],['feed','Feed']].map(([k,n])=>`<button data-a="ch-tab" data-v="${k}" aria-pressed="${S.chTab===k}">${n}</button>`).join('')}</div>`;
  let body;
  if(S.chTab==='feed'){
@@ -1867,13 +1912,15 @@ function chHTML(){
    ${cmHTML(k,c,me)}</div>`}).join('')
    :`<div class="card empty">Ninguém fez check-in ainda. Seja o primeiro!</div>`;
  }else{
-  body=`<div class="card rk">${R.map((r,i)=>`<div class="${r.uid===me?'me':''}"><b class="pos ${i<3&&r.pts?'p'+(i+1):''}">${i+1}</b>${avatar(r.uid)}<div class="info"><div class="wh"><span>${esc(uName(r.uid))}${S.users[r.uid]&&S.users[r.uid].lv?` <small>Nv ${num(S.users[r.uid].lv)}</small>`:''}</span><b>${fmt(r.pts)} <small>${r.pts===1?SC[2]:SC[1]}</small></b></div><div class="bar"><i style="width:${r.pts/top*100}%"></i></div></div></div>`).join('')}</div>`;
+  body=`${teamsHTML(c,R,SC,me)}<div class="card rk">${R.map((r,i)=>`<div class="${r.uid===me?'me':''}"><b class="pos ${i<3&&r.pts?'p'+(i+1):''}">${i+1}</b>${avatar(r.uid)}<div class="info"><div class="wh"><span>${tDot(c,r.uid)}${esc(uName(r.uid))}${S.users[r.uid]&&S.users[r.uid].lv?` <small>Nv ${num(S.users[r.uid].lv)}</small>`:''}</span><b>${fmt(r.pts)} <small>${r.pts===1?SC[2]:SC[1]}</small></b></div><div class="bar"><i style="width:${r.pts/top*100}%"></i></div></div></div>`).join('')}</div>`;
  }
  return`<button class="btn ghost sm" style="margin-top:14px" data-a="go" data-v="ch">${I.left}Desafios</button>
  <section class="hero" style="display:block"><h1>${esc(c.name)}</h1>${c.desc?`<p>${esc(c.desc)}</p>`:''}<p>${dShort(c.start)} a ${dShort(c.end)} · ${chStatus(c)} · pontuação: ${(SCORE[c.scoring]||SCORE.dias)[0].toLowerCase()}</p>
- ${pos?`<p style="font:800 26px/1.1 var(--hd);margin-top:10px">Você está em ${pos}º lugar</p>`:''}</section>
+ ${(()=>{const t=teamsOf(c),ti=teamIdx(c,me);if(!t||ti<0)return'';const TR=teamRank(c,R),my=TR.find(x=>x.i===ti),k=TR.filter(x=>x.pts>my.pts).length,tie=TR.filter(x=>x.pts===my.pts).length>1;return`<p style="font:800 26px/1.1 var(--hd);margin-top:10px"><i class="tdot" style="background:${TCOL[ti]};width:16px;height:16px;border:2px solid #fff"></i>${esc(tName(t,ti))} ${tie?'empatado ':''}em ${k+1}º lugar</p>`})()}
+ ${pos?`<p style="font:800 ${teamsOf(c)?'20':'26'}px/1.1 var(--hd);margin-top:10px">Você está em ${pos}º lugar</p>`:''}</section>
  <div class="row" style="margin-top:12px">${isActive(c)?`<button class="btn pri" data-a="ck-open" data-id="${esc(c.id)}">${I.check}Fazer check-in</button>`:''}<button class="btn" data-a="ch-invite">Convidar · <span class="code">${esc(c.code)}</span></button></div>
  ${seg}${body}
+ ${c.owner===me&&!teamsOf(c)&&S.chTab!=='feed'?`<button class="btn ghost wide" style="margin-top:12px" data-a="tm-open">Dividir em times</button>`:''}
  <div class="row" style="margin-top:20px">${c.owner===me?`<button class="btn ghost" data-a="ch-del">${delArm==='ch'?'Toque de novo para excluir o desafio':'Excluir desafio'}</button>`:`<button class="btn ghost" data-a="ch-leave">${delArm==='leave'?'Toque de novo para sair':'Sair do desafio'}</button>`}</div>`;
 }
 function openNewCh(){
@@ -1882,6 +1929,7 @@ function openNewCh(){
  <label class="l" for="nc-n">Nome</label><input class="f" id="nc-n" maxlength="60" placeholder="Ex.: Projeto verão">
  <label class="l" for="nc-d">Descrição (opcional)</label><input class="f" id="nc-d" maxlength="140" placeholder="Ex.: quem treinar mais dias paga o açaí">
  <div class="grid2"><div><label class="l" for="nc-s">Início</label><input class="f" id="nc-s" type="date" value="${t}"></div><div><label class="l" for="nc-e">Fim</label><input class="f" id="nc-e" type="date" value="${e}"></div></div>
+ <label class="l" for="nc-tm">Formato</label><select class="f" id="nc-tm"><option value="0">Individual (cada um por si)</option><option value="2">Em 2 times</option><option value="3">Em 3 times</option><option value="4">Em 4 times</option></select>
  <label class="l" for="nc-sc">Como pontua</label><select class="f" id="nc-sc"><option value="dias">Dias ativos (1 ponto por dia com check-in)</option><option value="checkins">Check-ins (1 ponto por check-in)</option><option value="min">Minutos de treino</option></select>
  <button class="btn pri wide" data-a="ch-create">Criar desafio</button>`);
 }
@@ -1924,7 +1972,7 @@ document.addEventListener('change',async ev=>{
 });
 const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>CODE_CH[b%CODE_CH.length]).join('');
-Object.assign(A,planActions,genActions,plcActions,corpoActions,cmActions,repActions,excActions,mesActions,shopActions,holdActions);
+Object.assign(A,planActions,genActions,plcActions,corpoActions,cmActions,repActions,excActions,mesActions,shopActions,holdActions,tmActions);
 Object.assign(A,{
  'calc-apply':()=>calcApply(),
  google:()=>{signInWithPopup(auth,new GoogleAuthProvider()).catch(authMsg)},
@@ -1944,8 +1992,9 @@ Object.assign(A,{
   if(!n){toast('Dê um nome ao desafio.');return}if(!s||!e||e<s){toast('Confira as datas: o fim precisa ser depois do início.');return}
   const ref=doc(collection(fs,'challenges'));
   const c={name:n,desc:$('#nc-d').value.trim(),start:s,end:e,scoring:$('#nc-sc').value,code:newCode(),owner:S.user.uid,members:[S.user.uid],created:Date.now()};
+  const tn=+(($('#nc-tm')||{}).value||0);if(tn>=2)c.teams={n:tn,names:[],score:'sum',of:{[S.user.uid]:0}};
   setDoc(ref,c).catch(err=>{console.error(err);toast('Não foi possível criar o desafio.')});
-  S.chs=[{id:ref.id,...c}].concat(S.chs.filter(x=>x.id!==ref.id));closeSheet();openChallenge(ref.id);toast('Desafio criado! Toque em Convidar para chamar a galera.')},
+  S.chs=[{id:ref.id,...c}].concat(S.chs.filter(x=>x.id!==ref.id));closeSheet();openChallenge(ref.id);toast(c.teams?'Desafio em times criado! Convide a galera e depois monte os times.':'Desafio criado! Toque em Convidar para chamar a galera.')},
  'ch-join-open':()=>openJoin(''),
  'ch-join':async()=>{
   const code=$('#jn-c').value.trim().toUpperCase(),msg=$('#jn-msg');
@@ -1981,7 +2030,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=26;
+const APP_V=27;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
