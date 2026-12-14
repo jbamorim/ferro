@@ -1,5 +1,5 @@
 // Ferro: cache offline. Mude VERSION ao publicar uma nova versão.
-const VERSION = 'ferro-v7';
+const VERSION = 'ferro-v8';
 const CORE = ['./', './index.html', './firebase-config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 // Só estes hosts entram no cache. Firebase (login e banco) sempre vai direto para a rede.
 const CACHE_HOSTS = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -18,12 +18,18 @@ self.addEventListener('fetch', e => {
   const own = url.origin === self.location.origin;
   if (!own && !CACHE_HOSTS.includes(url.hostname)) return;
   if (own && url.pathname.includes('/__/')) return;
-  // Arquivos do app: rede primeiro, sem usar o cache HTTP de 10 min do GitHub Pages; cache do app só offline.
+  // Arquivos do app: abre na hora com a cópia salva e atualiza a cópia em segundo plano.
+  // Versões novas chegam pelo sw.js (VERSION), que o app confere ao abrir e ao voltar para ele.
   if (own) {
-    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => {
-      if (r.ok) { const c = r.clone(); caches.open(VERSION).then(x => x.put(req.mode === 'navigate' ? './index.html' : req, c)); }
+    const key = req.mode === 'navigate' ? './index.html' : req;
+    const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => {
+      if (r.ok) { const c = r.clone(); caches.open(VERSION).then(x => x.put(key, c)); }
       return r;
-    }).catch(() => caches.match(req.mode === 'navigate' ? './index.html' : req, { ignoreSearch: true })));
+    });
+    e.respondWith(caches.match(key, { ignoreSearch: true }).then(hit => {
+      if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+      return net;
+    }));
     return;
   }
   // SDK do Firebase e fontes: cache primeiro (as versões são fixas).
