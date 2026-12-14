@@ -64,6 +64,18 @@ service cloud.firestore {
         // Autor ou dono do desafio apagam.
         allow delete: if signed() && (resource.data.uid == me() || ch().owner == me());
       }
+
+      // Novidades: registro pequeno de check-ins, curtidas e comentários, para o aviso dentro do app.
+      match /act/{aid} {
+        function cha() { return get(/databases/$(database)/documents/challenges/$(cid)).data; }
+        allow read: if signed() && me() in cha().members;
+        allow create: if signed() && me() in cha().members
+          && request.resource.data.by == me()
+          && request.resource.data.keys().hasOnly(['t', 'by', 'to', 'ck', 'ts', 'x'])
+          && request.resource.data.t in ['ck', 'like', 'cm']
+          && request.resource.data.get('x', '') is string && request.resource.data.get('x', '').size() <= 80;
+        allow delete: if signed() && (resource.data.by == me() || cha().owner == me());
+      }
     }
   }
 }
