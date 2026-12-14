@@ -221,6 +221,17 @@ svg.chart{width:100%;height:220px;display:block}
 .pos{font:800 24px/1 var(--hd);min-width:26px;text-align:center;color:var(--mute)}
 .pos.p1{color:#d4a017}.pos.p2{color:#8f9aa6}.pos.p3{color:#b87333}
 .code{font-family:ui-monospace,monospace;letter-spacing:2px;text-transform:uppercase}
+.calc-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.bmi{position:relative;height:14px;border-radius:9px;margin:30px 0 6px;background:linear-gradient(90deg,#5b8cff 0 14%,#3fcf80 14% 39.6%,#f2b233 39.6% 59.6%,#ff7a45 59.6% 79.6%,#e0312b 79.6%)}
+.bmi i{position:absolute;top:-8px;width:4px;height:30px;border-radius:3px;background:var(--ink);transform:translateX(-50%)}
+.bmi b{position:absolute;top:-30px;transform:translateX(-50%);font:800 18px/1 var(--hd);white-space:nowrap}
+.bmil{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)}
+.big2{font:800 44px/1 var(--hd)}
+.mbar{display:flex;height:16px;border-radius:9px;overflow:hidden;margin:10px 0 8px}
+.mbar i:nth-child(1){background:var(--ac)}.mbar i:nth-child(2){background:var(--blue)}.mbar i:nth-child(3){background:#e0a100}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:8px}
+.res div{background:var(--bg);border-radius:12px;padding:10px}.res b{display:block;font:800 26px/1 var(--hd)}.res small{font-size:13px}
+input[type=range]{width:100%;accent-color:var(--ac);min-height:44px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -278,6 +289,7 @@ drop:ic('<path d="M12 3s7 7.5 7 12a7 7 0 01-14 0c0-4.5 7-12 7-12z"/>',1),
 bolt:ic('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',1),
 medal:ic('<circle cx="12" cy="15" r="6"/><path d="M8 3h8l-2 6h-4z"/>',1),
 clock:ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+calc:ic('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h0M16 11h0M8 15h2M12 15h0M16 15v3M8 18h2M12 18h0"/>'),
 swap:ic('<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>'),
 camera:ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')
 };
@@ -418,7 +430,7 @@ function openSheet(html){$('#sbody').innerHTML=html;$('#sheet').hidden=false}
 function closeSheet(){$('#sheet').hidden=true;$('#sbody').innerHTML='';S.pick=null;S.edit=null;S.food=null;if(pendingJoin&&S.user&&loaded)setTimeout(()=>openJoin(pendingJoin),200)}
 const NAV=[['home','Início','home'],['treino','Treino','lift'],['dieta','Dieta','food'],['ch','Desafios','trophy'],['perfil','Perfil','user']];
 function drawNav(){
- const v=S.view==='live'?'treino':S.view==='conq'?'perfil':S.view;
+ const v=S.view==='live'?'treino':S.view==='conq'?'perfil':S.view==='calc'?'dieta':S.view;
  $('#nav').innerHTML=NAV.map(([id,n,i])=>`<button data-a="go" data-v="${id}" ${v===id?'aria-current="page"':''}>${I[i]}${n}</button>`).join('');
 }
 function drawHead(C){
@@ -433,8 +445,9 @@ function render(){
  if(out){m.innerHTML=authReady||!FB_CONFIG||!FB_CONFIG.apiKey?loginHTML():'<p class="empty">Carregando…</p>';return}
  const C=compute();drawHead(C);drawNav();
  if(S.view==='live'&&S.active){m.innerHTML=liveHTML();tick();}
- else{if(S.view==='live')S.view='treino';m.innerHTML=({home:homeHTML,treino:treinoHTML,dieta:dietaHTML,conq:conqHTML,perfil:perfilHTML,ch:chHTML})[S.view](C);}
+ else{if(S.view==='live')S.view='treino';m.innerHTML=({home:homeHTML,treino:treinoHTML,dieta:dietaHTML,conq:conqHTML,perfil:perfilHTML,ch:chHTML,calc:calcHTML})[S.view](C);}
  for(const s of ['#pchart','#wchart'])if($(s))chartRO.observe($(s));
+ if(S.view==='calc')drawCalc();
 }
 
 /* ---------- Início ---------- */
@@ -461,7 +474,7 @@ function homeHTML(C){
   <button class="btn blue" data-a="go" data-v="dieta">${I.food}Registrar refeição</button>
  </div>
  ${S.chs.length?`<h2>Seus desafios</h2>${S.chs.filter(c=>c.end>=dkey()).slice(0,3).map(c=>`<div class="card rt"><div class="info"><h3>${esc(c.name)}</h3><p>${chStatus(c)} · ${(c.members||[]).length} participantes</p></div>${isActive(c)?`<button class="btn pri sm" data-a="ck-open" data-id="${esc(c.id)}">Check-in</button>`:''}<button class="btn sm" data-a="ch-open" data-id="${esc(c.id)}">Ver</button></div>`).join('')}`:''}
- <button class="btn ghost wide" data-a="go" data-v="conq">${I.trophy}Ver conquistas e títulos</button>
+ <div class="row" style="margin-top:12px"><button class="btn ghost" data-a="go" data-v="conq">${I.trophy}Conquistas</button><button class="btn ghost" data-a="go" data-v="calc">${I.calc}Calculadora</button></div>
  <h2>Missões da semana</h2>
  <div class="card mis">${C.mis.map(m=>{const got=m.v>=m.g;return`<div><div class="t ${got?'got':''}">${got?'✓ ':''}${m.t}<span>${m.kg?fmt(m.v)+' kg':m.v+'/'+m.g} · 75 XP</span></div><div class="bar ${got?'ok':''}"><i style="width:${Math.min(100,m.v/m.g*100)}%"></i></div></div>`}).join('')}</div>
  <h2>Check-ins</h2>
@@ -667,6 +680,7 @@ function dietaHTML(){
   ${its.map((it,i)=>`<div class="it"><div class="info"><div>${esc(it.n)}</div><small>${fmt(it.g)} g · P ${fmt(it.p*it.g/100)} · C ${fmt(it.c*it.g/100)} · G ${fmt(it.f*it.g/100)}</small></div><span class="k">${fmt(it.k*it.g/100)} kcal</span><button class="xs" data-a="it-rm" data-m="${m.id}" data-i="${i}" aria-label="Remover">${I.x}</button></div>`).join('')}
   <button class="btn sm" style="margin-top:8px" data-a="food-open" data-m="${m.id}">${I.plus}Adicionar alimento</button></div>`}).join('')}
  <button class="btn ghost wide" data-a="copy-prev">Copiar refeições do dia anterior</button>
+ <button class="btn ghost wide" data-a="go" data-v="calc">${I.calc}Calcular minhas metas (IMC, macros e água)</button>
  <p class="note">Tabela de alimentos com valores aproximados por 100 g (TACO e rótulos comuns). Você pode criar os seus.</p>`;
 }
 function openFood(meal){S.food={meal,q:'',sel:null,g:100,newF:false};drawFood()}
@@ -691,6 +705,67 @@ function drawFood(keepQ){
  F._rec=recent.slice(0,6);F._list=list;
  b.innerHTML=(F._rec.length?`<h3 style="margin:10px 0 4px">Recentes</h3>`+F._rec.map((x,i)=>row(x,i,'rec')).join('')+`<h3 style="margin:14px 0 4px">Todos</h3>`:'')+list.map((x,i)=>row(x,i,'all')).join('')+`<button class="btn ghost wide" data-a="nf-open">${I.plus}Criar alimento</button>`;
 }
+
+/* ---------- Calculadora ---------- */
+const ACT=[['1.2','Sedentário: trabalho sentado, sem treino'],['1.375','Leve: treina 1 a 3 vezes por semana'],['1.55','Moderado: treina 3 a 5 vezes por semana'],['1.725','Alto: treina 6 a 7 vezes por semana'],['1.9','Muito alto: treino pesado diário ou trabalho braçal']];
+const GOALS=[['-0.2','Secar (déficit de 20%)'],['-0.1','Secar devagar (déficit de 10%)'],['0','Manter o peso'],['0.1','Ganhar massa (superávit de 10%)']];
+const BMI=[[18.5,'Abaixo do peso'],[25,'Peso normal'],[30,'Sobrepeso'],[35,'Obesidade grau I'],[40,'Obesidade grau II'],[99,'Obesidade grau III']];
+function body(){const b=Object.assign({h:'',age:'',sex:'m',act:'1.55',goal:'0',pkg:2,waist:'',neck:'',hip:''},S.prof.body||{});const ws=S.prof.weights||[];b.w=b.w||(ws.length?ws[ws.length-1].kg:'');return b}
+function calcRes(b){
+ const w=num(b.w),h=num(b.h),a=num(b.age);if(!w||!h)return null;
+ const m=h/100,bmi=w/(m*m),cat=BMI.find(x=>bmi<x[0])[1];
+ const r={bmi,cat,lo:18.5*m*m,hi:24.9*m*m,water:Math.round(w*35/250)*250};
+ if(a){const bmr=10*w+6.25*h-5*a+(b.sex==='m'?5:-161),tdee=bmr*num(b.act),kcal=Math.round(tdee*(1+num(b.goal))/10)*10;
+  const p=Math.round(w*num(b.pkg)),f=Math.round(w*.9),c=Math.max(0,Math.round((kcal-p*4-f*9)/4));Object.assign(r,{bmr,tdee,kcal,p,f,c})}
+ const wa=num(b.waist),ne=num(b.neck),hi=num(b.hip);
+ if(wa&&ne&&wa>ne&&(b.sex==='m'||hi)){const lg=Math.log10;const bf=b.sex==='m'?495/(1.0324-.19077*lg(wa-ne)+.15456*lg(h))-450:495/(1.29579-.35004*lg(wa+hi-ne)+.221*lg(h))-450;
+  if(bf>2&&bf<70){const R=b.sex==='m'?[[6,'Essencial'],[14,'Atleta'],[18,'Em forma'],[25,'Média'],[99,'Acima da média']]:[[14,'Essencial'],[21,'Atleta'],[25,'Em forma'],[32,'Média'],[99,'Acima da média']];r.bf=bf;r.bfCat=R.find(x=>bf<x[0])[1]}}
+ return r;
+}
+function calcHTML(){
+ const b=body(),sel=(id,opts,v)=>`<select class="f" id="${id}">${opts.map(([k,n])=>`<option value="${k}" ${String(v)===k?'selected':''}>${n}</option>`).join('')}</select>`;
+ const inp=(id,l,v,mode='decimal')=>`<div><label class="l" for="${id}">${l}</label><input class="f" id="${id}" inputmode="${mode}" value="${esc(v)}"></div>`;
+ return`<h2>Calculadora</h2>
+ <div class="card"><div class="calc-in">${inp('cb-w','Peso (kg)',b.w)}${inp('cb-h','Altura (cm)',b.h)}${inp('cb-age','Idade',b.age,'numeric')}<div><label class="l" for="cb-sex">Sexo</label>${sel('cb-sex',[['m','Masculino'],['f','Feminino']],b.sex)}</div></div>
+  <label class="l" for="cb-act">Nível de atividade</label>${sel('cb-act',ACT,b.act)}
+  <label class="l" for="cb-goal">Objetivo</label>${sel('cb-goal',GOALS,b.goal)}
+  <label class="l" for="cb-pkg">Proteína: <b id="pkg-v">${String(b.pkg).replace('.',',')}</b> g por kg de peso</label><input type="range" id="cb-pkg" min="1.6" max="2.4" step="0.1" value="${b.pkg}">
+  <p class="note" style="margin-top:0">Para quem treina, de 1,6 a 2,2 g/kg é o mais estudado; em déficit, o lado mais alto ajuda a manter músculo.</p></div>
+ <div id="calc-out"></div>
+ <details class="card"><summary style="font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center">Estimar % de gordura (medidas com fita)</summary>
+  <p class="note">Método da Marinha americana. Meça em pé, fita justa sem apertar: cintura na altura do umbigo, pescoço logo abaixo do pomo de adão, quadril (mulheres) na parte mais larga.</p>
+  <div class="calc-in">${inp('cb-waist','Cintura (cm)',b.waist)}${inp('cb-neck','Pescoço (cm)',b.neck)}${inp('cb-hip','Quadril (cm, mulheres)',b.hip)}</div>
+  <div id="bf-out"></div></details>
+ <p class="note">São estimativas por fórmula (IMC da OMS, gasto pela equação de Mifflin-St Jeor). Não substituem nutricionista ou médico.</p>`;
+}
+function readBody(){const b=body();for(const k of ['w','h','age','waist','neck','hip']){const el=$('#cb-'+k);if(el)b[k]=el.value.trim()}for(const k of ['sex','act','goal']){const el=$('#cb-'+k);if(el)b[k]=el.value}const pk=$('#cb-pkg');if(pk)b.pkg=num(pk.value);return b}
+function drawCalc(){
+ const o=$('#calc-out');if(!o)return;
+ const b=readBody(),r=calcRes(b);$('#pkg-v').textContent=String(b.pkg).replace('.',',');
+ if(!r){o.innerHTML=`<div class="card empty">Preencha peso e altura para ver seu IMC. Com a idade, aparecem calorias, macros e água.</div>`;$('#bf-out').innerHTML='';return}
+ const pos=Math.max(0,Math.min(100,(r.bmi-15)/25*100)),f1=x=>x.toFixed(1).replace('.',',');
+ let h=`<h2>IMC</h2><div class="card"><div class="wh"><span class="big2">${f1(r.bmi)}</span><b>${r.cat}</b></div>
+  <div class="bmi"><i style="left:${pos}%"></i></div><div class="bmil"><span>15</span><span>18,5</span><span>25</span><span>30</span><span>35</span><span>40</span></div>
+  <p class="note">Peso considerado normal para ${(num(b.h)/100).toFixed(2).replace('.',',')} m: de <b>${f1(r.lo)}</b> a <b>${f1(r.hi)} kg</b>. O IMC não separa músculo de gordura: quem treina pesado pode aparecer como sobrepeso sem estar acima do peso. A % de gordura, mais abaixo, ajuda nesse caso.</p></div>`;
+ if(r.kcal){const tot=r.p*4+r.c*4+r.f*9||1,pc=x=>Math.round(x/tot*100);
+  h+=`<h2>Calorias e macros</h2><div class="card">
+  <div class="stats" style="font-size:15px;margin:0"><span>Metabolismo basal <b>${fmt(r.bmr)}</b> kcal</span><span>Gasto diário <b>${fmt(r.tdee)}</b> kcal</span></div>
+  <div class="wh" style="margin-top:12px"><span class="big2" style="color:var(--ac)">${fmt(r.kcal)}</span><b>kcal por dia</b></div>
+  <div class="mbar"><i style="width:${pc(r.p*4)}%"></i><i style="width:${pc(r.c*4)}%"></i><i style="width:${pc(r.f*9)}%"></i></div>
+  <div class="res"><div><b style="color:var(--ac)">${r.p} g</b><small>Proteína · ${pc(r.p*4)}%</small></div><div><b style="color:var(--blue)">${r.c} g</b><small>Carboidratos · ${pc(r.c*4)}%</small></div><div><b style="color:#c88a00">${r.f} g</b><small>Gorduras · ${pc(r.f*9)}%</small></div></div></div>`}
+ h+=`<h2>Água</h2><div class="card"><div class="wh"><span class="big2" style="color:var(--blue)">${(r.water/1000).toFixed(2).replace('.',',')} L</span><b>por dia</b></div><p class="note">35 ml por kg de peso. Nos dias de treino, some uns 500 ml a 1 L, mais se suar muito ou fizer calor.</p></div>`;
+ if(r.kcal)h+=`<button class="btn pri wide" data-a="calc-apply">Usar como minhas metas</button><p class="note">Hoje suas metas são ${fmt(S.prof.kcal)} kcal · P ${S.prof.p} · C ${S.prof.c} · G ${S.prof.f} g · água ${f1(S.prof.water/1000)} L.</p>`;
+ o.innerHTML=h;
+ $('#bf-out').innerHTML=r.bf?`<div class="wh" style="margin-top:12px"><span class="big2">${f1(r.bf)}%</span><b>${r.bfCat}</b></div><p class="note">Massa magra estimada: ${f1(num(b.w)*(1-r.bf/100))} kg. Erro típico de 3 a 4 pontos para mais ou para menos; serve mais para acompanhar a evolução do que como número exato.</p>`:'<p class="note">Preencha cintura e pescoço (e quadril, se for mulher).</p>';
+}
+let calcT=null;
+document.addEventListener('input',ev=>{if(ev.target.id&&ev.target.id.startsWith('cb-'))drawCalc()});
+document.addEventListener('change',ev=>{if(!ev.target.id||!ev.target.id.startsWith('cb-'))return;drawCalc();const b=readBody();delete b.w;S.prof.body=b;clearTimeout(calcT);calcT=setTimeout(saveProf,800)});
+const calcApply=()=>{const b=readBody(),r=calcRes(b);if(!r||!r.kcal)return;
+ Object.assign(S.prof,{kcal:r.kcal,p:r.p,c:r.c,f:r.f,water:r.water});const bb={...b};delete bb.w;S.prof.body=bb;
+ const w=num(b.w),ws=S.prof.weights||(S.prof.weights=[]),last=ws[ws.length-1];
+ if(w>0&&(!last||last.kg!==w)){const k=dkey(),i=ws.findIndex(x=>x.d===k);if(i>=0)ws[i].kg=w;else ws.push({d:k,kg:w});ws.sort((x,y)=>x.d<y.d?-1:1)}
+ saveProf();drawCalc();toast('Metas atualizadas: '+fmt(r.kcal)+' kcal, P '+r.p+' g, C '+r.c+' g, G '+r.f+' g.')};
 
 /* ---------- Conquistas ---------- */
 function conqHTML(C){
@@ -718,12 +793,7 @@ function perfilHTML(){
   <p class="note">Durante o treino a tela fica ligada para o alarme tocar. No iPhone o som toca mesmo no modo silencioso, mas aumente o volume de mídia.</p></div>
  <h2>Metas de dieta</h2>
  <div class="card"><div class="grid2">${fld('kcal','Calorias (kcal)',P.kcal)}${fld('water','Água (ml)',P.water)}${fld('p','Proteína (g)',P.p)}${fld('c','Carboidratos (g)',P.c)}${fld('f','Gorduras (g)',P.f)}</div>
- <details style="margin-top:14px"><summary style="font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center">Calcular metas automaticamente</summary>
-  <div class="grid2"><div><label class="l" for="cx-w">Peso (kg)</label><input class="f" id="cx-w" inputmode="decimal" value="${ws.length?ws[ws.length-1].kg:''}"></div><div><label class="l" for="cx-h">Altura (cm)</label><input class="f" id="cx-h" inputmode="decimal"></div>
-  <div><label class="l" for="cx-a">Idade</label><input class="f" id="cx-a" inputmode="numeric"></div><div><label class="l" for="cx-s">Sexo</label><select class="f" id="cx-s"><option value="m">Masculino</option><option value="f">Feminino</option></select></div>
-  <div><label class="l" for="cx-act">Atividade</label><select class="f" id="cx-act"><option value="1.375">Leve (1-3x/sem)</option><option value="1.55" selected>Moderada (3-5x/sem)</option><option value="1.725">Alta (6-7x/sem)</option></select></div>
-  <div><label class="l" for="cx-g">Objetivo</label><select class="f" id="cx-g"><option value="-0.18">Secar</option><option value="0" selected>Manter</option><option value="0.1">Ganhar massa</option></select></div></div>
-  <button class="btn blue wide" data-a="calc">Calcular e aplicar</button><p class="note">Mifflin-St Jeor × atividade; proteína 2 g/kg, gordura 0,9 g/kg, resto em carboidratos. É uma estimativa, não orientação médica.</p></details></div>
+ <button class="btn blue wide" data-a="go" data-v="calc">${I.calc}Calculadora de IMC, macros e água</button></div>
  <h2>Peso corporal</h2>
  <div class="card"><div class="row"><input class="f" id="bw" inputmode="decimal" placeholder="Seu peso hoje (kg)" style="flex:1"><button class="btn pri" data-a="bw-add">Registrar</button></div>
   ${ws.length>1?`<svg class="chart" id="wchart"></svg>`:''}
@@ -1006,6 +1076,7 @@ document.addEventListener('change',async ev=>{
 const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>CODE_CH[b%CODE_CH.length]).join('');
 Object.assign(A,{
+ 'calc-apply':()=>calcApply(),
  google:()=>{signInWithPopup(auth,new GoogleAuthProvider()).catch(authMsg)},
  'auth-mode':()=>{S.authMode=S.authMode==='up'?'in':'up';render()},
  reset:()=>{const e=$('#au-e').value.trim();if(!e){authMsg({code:'Digite seu e-mail acima e toque de novo em "Esqueci a senha".'});return}sendPasswordResetEmail(auth,e).then(()=>{$('#au-msg').textContent='Enviamos um e-mail para trocar a senha. Veja também a caixa de spam.'},authMsg)},
