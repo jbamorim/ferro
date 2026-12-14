@@ -4,14 +4,16 @@ service cloud.firestore {
     function signed() { return request.auth != null; }
     function me() { return request.auth.uid; }
 
-    // Perfil público: nome, nível e título. Qualquer usuário logado lê; só o dono escreve.
+    // Perfil público: nome, nível, título e (se a pessoa deixar) o resumo da atividade.
+    // Qualquer usuário logado lê; só o dono escreve.
     match /users/{uid} {
       allow read: if signed();
       // O dono apaga o próprio perfil ao excluir a conta.
       allow delete: if signed() && me() == uid;
       allow create, update: if signed() && me() == uid
-        && request.resource.data.keys().hasOnly(['name', 'lv', 'title'])
-        && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+        && request.resource.data.keys().hasOnly(['name', 'lv', 'title', 'soc'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && (!('soc' in request.resource.data) || request.resource.data.soc is map);
 
       // Treinos, dieta, rotinas e metas: só o próprio usuário.
       match /items/{item} {
