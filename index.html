@@ -206,6 +206,7 @@ label.l{display:block;font-size:14px;font-weight:600;margin:12px 0 4px;color:var
 svg.chart{width:100%;height:220px;display:block}
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));z-index:80;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;max-width:calc(100% - 32px);box-shadow:0 6px 20px #0004}
 #toast[hidden]{display:none}
+#upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));z-index:85;width:min(688px,calc(100% - 24px));background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;box-shadow:0 6px 20px #0004}#upd span{flex:1}
 .note{font-size:13px;color:var(--mute);margin-top:8px}
 .chc{display:block;width:100%;text-align:left;border:0;color:inherit}
 .faces{display:flex;margin-top:10px}.faces .av{margin-right:-8px;border:2px solid var(--sf);width:34px;height:34px;font-size:12px}
@@ -786,6 +787,7 @@ function perfilHTML(){
  return`<h2>Perfil</h2>
  <button class="btn ghost wide" data-a="go" data-v="conq">${I.trophy}Ver conquistas e títulos</button>
  <div class="card"><div class="wh"><span class="pill on"><i></i>Conectado: ${esc(S.user.email||S.user.name)}</span><button class="btn ghost sm" data-a="logout">${delArm==='logout'?'Confirmar saída':'Sair da conta'}</button></div>
+  <p class="note">Versão ${APP_V} do app.</p>
   <p class="note">Seus treinos e sua dieta são só seus: amigos veem apenas seu nome, seu nível e os check-ins que você posta nos desafios. Funciona sem internet e sincroniza quando voltar.</p>
   <label class="l" for="pf-name">Seu nome</label><input class="f" id="pf-name" data-p="name" value="${esc(P.name)}">
   <div class="grid2">${fld('weekGoal','Meta de treinos por semana',P.weekGoal)}${fld('rest','Descanso padrão (segundos)',P.rest)}</div>
@@ -1126,12 +1128,26 @@ Object.assign(A,{
  'ck-del':b=>{const id=b.dataset.id;if(delArm!==id){delArm=id;render();return}delArm=null;deleteDoc(doc(fs,'challenges',S.ch,'checkins',id)).catch(()=>toast('Não foi possível apagar.'))}
 });
 
+/* ---------- versão ---------- */
+const APP_V=6;
+function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
+A['app-reload']=()=>location.reload();
+
 /* ---------- início ---------- */
 function start(){
  const h=location.hash.match(/^#join-([A-Za-z0-9]{6})$/);
  if(h){pendingJoin=h[1].toUpperCase();history.replaceState(null,'',location.pathname)}
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
- if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  // Atualização: confere se há versão nova ao abrir e ao voltar para o app; quando a nova assume, recarrega.
+  let hadCtrl=!!navigator.serviceWorker.controller,reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl){hadCtrl=true;return}if(reloading)return;
+   if(S.view==='live'||!$('#sheet').hidden||typing()){showUpdate();return}reloading=true;location.reload()});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+   const chk=()=>reg.update().catch(()=>{});chk();
+   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});
+  }).catch(()=>{});
+ }
  if(!FB_CONFIG||!FB_CONFIG.apiKey){authReady=true;render();return}
  const app=initializeApp(FB_CONFIG);
  auth=getAuth(app);
