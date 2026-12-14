@@ -227,7 +227,7 @@ svg.chart{width:100%;height:220px;display:block}
 .post img,.ckimg{display:block;width:100%;max-height:520px;object-fit:cover;border-radius:14px;margin-top:10px}
 .cap{margin:8px 0 0}
 .like{margin-top:10px;border:1.5px solid var(--line);background:none;border-radius:99px;min-height:44px;padding:4px 14px;display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--mute)}
-.like svg{width:20px;height:20px}.like.on{color:var(--ac);border-color:var(--ac);background:var(--acs)}
+.like svg{width:20px;height:20px}.cms{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.cm{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;padding:5px 0;font-size:15px;line-height:1.35}.cm small{color:var(--mute);font-size:12px}.cm .xs{margin-left:auto;min-height:32px;min-width:32px}.lnk{background:none;border:0;color:var(--mute);padding:6px 0;font:inherit;font-size:14px;text-decoration:underline}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.like.on{color:var(--ac);border-color:var(--ac);background:var(--acs)}
 .rk>div{display:flex;align-items:center;gap:10px;padding:10px 6px;border-top:1px solid var(--line)}.rk>div:first-child{border-top:0}
 .rk .info{flex:1}.rk .wh{margin-bottom:5px}.rk .wh b{white-space:nowrap}
 .rk .me{background:var(--acs);border-radius:12px}
@@ -284,7 +284,7 @@ const DOW=['dom','seg','ter','qua','qui','sex','sáb'];
 const dateLbl=k=>{const t=dkey();if(k===t)return'Hoje';if(k===dkey(addD(new Date(),-1)))return'Ontem';const d=parseD(k);return DOW[d.getDay()]+', '+d.getDate()+'/'+pad(d.getMonth()+1)};
 
 const ic=(p,f)=>`<svg viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="${f?'none':'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const I={
+const I={chat:ic('<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/>'),
 home:ic('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'),
 lift:ic('<path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/>'),
 food:ic('<path d="M7 3v8a2 2 0 002 2v8M11 3v8M7 7h4M17 21V3c-2 1-3 4-3 8h3"/>'),
@@ -1117,6 +1117,33 @@ const genActions={
   S.prof.routines=S.prof.routines.filter(r=>!r.gen).concat(nw);saveProf();S.view='treino';S.tsub='rot';render();window.scrollTo(0,0);toast(`${nw.length} rotinas salvas em Minhas rotinas.`)}
 };
 
+/* ---------- Comentários nos check-ins ---------- */
+const cms=k=>(Array.isArray(k.cm)?k.cm:[]).filter(x=>x&&typeof x.t==='string'&&typeof x.u==='string').sort((a,b)=>(a.ts||0)-(b.ts||0));
+function agoTxt(ts){const m=Math.max(0,Math.round((Date.now()-ts)/6e4));return m<1?'agora':m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d'}
+function cmHTML(k,c,me){
+ const all=cms(k),open=S.cmOpen===k.id;if(!all.length&&!open)return'';
+ const show=open?all:all.slice(-2);loadUsers(all.map(x=>x.u));
+ return`<div class="cms">${!open&&all.length>2?`<button class="lnk" data-a="cm-open" data-id="${esc(k.id)}">Ver os ${all.length} comentários</button>`:''}
+  ${show.map(x=>`<div class="cm"><b>${esc(uName(x.u))}</b> ${esc(x.t)} <small>${agoTxt(x.ts||0)}</small>${x.u===me||k.uid===me||c.owner===me?`<button class="xs" data-a="cm-del" data-id="${esc(k.id)}" data-c="${esc(x.id)}" aria-label="Apagar comentário">${delArm==='cm'+x.id?'<b style="color:var(--ac);font-size:12px">Apagar?</b>':I.x}</button>`:''}</div>`).join('')}
+  ${open?`<div class="row" style="margin-top:8px"><input class="f" id="cm-t" maxlength="300" placeholder="Comentar…" aria-label="Escreva um comentário" style="flex:1;min-width:0" enterkeyhint="send" data-id="${esc(k.id)}"><button class="btn pri sm" data-a="cm-send" data-id="${esc(k.id)}">Enviar</button></div>`:''}</div>`;
+}
+function cmSend(id){
+ const inp=$('#cm-t'),t=(inp&&inp.value||'').trim().slice(0,300),k=S.chk.find(x=>x.id===id);if(!t||!k)return;
+ const x={id:uidGen(),u:S.user.uid,t,ts:Date.now()};inp.value='';inp.blur();
+ k.cm=(k.cm||[]).concat(x);render();
+ updateDoc(doc(fs,'challenges',S.ch,'checkins',id),{cm:arrayUnion(x)}).catch(e=>{console.error(e);k.cm=(k.cm||[]).filter(y=>y.id!==x.id);render();
+  toast(e&&e.code==='permission-denied'?'O banco ainda não aceita comentários: falta publicar as regras novas no Firebase.':'Sem conexão para comentar agora.')});
+}
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='cm-t'){ev.preventDefault();cmSend(ev.target.dataset.id)}});
+const cmActions={
+ 'cm-open':b=>{const id=b.dataset.id;S.cmOpen=S.cmOpen===id&&b.classList.contains('like')?null:id;render();if(S.cmOpen){const i=$('#cm-t');if(i)i.focus()}},
+ 'cm-send':b=>cmSend(b.dataset.id),
+ 'cm-del':b=>{const k=S.chk.find(x=>x.id===b.dataset.id),x=k&&cms(k).find(y=>y.id===b.dataset.c);if(!x)return;
+  if(delArm!=='cm'+x.id){delArm='cm'+x.id;render();return}delArm=null;
+  const orig=k.cm.find(y=>y.id===x.id);k.cm=k.cm.filter(y=>y.id!==x.id);render();
+  updateDoc(doc(fs,'challenges',S.ch,'checkins',k.id),{cm:arrayRemove(orig)}).catch(e=>{console.error(e);toast('Não foi possível apagar agora.')})}
+};
+
 /* ---------- Corpo: medidas e fotos de progresso ---------- */
 const MK=[['kg','Peso','kg'],['waist','Cintura','cm'],['hip','Quadril','cm'],['chest','Peito','cm'],['arm','Braço','cm'],['thigh','Coxa','cm'],['calf','Panturrilha','cm'],['neck','Pescoço','cm'],['bf','% gordura','%']];
 function bfOf(m){const b=body(),h=num(b.h),wa=num(m.waist),ne=num(m.neck),hi=num(m.hip);if(!h||!wa||!ne||wa<=ne||(b.sex!=='m'&&!hi))return null;const lg=Math.log10;const bf=b.sex==='m'?495/(1.0324-.19077*lg(wa-ne)+.15456*lg(h))-450:495/(1.29579-.35004*lg(wa+hi-ne)+.221*lg(h))-450;return bf>2&&bf<70?Math.round(bf*10)/10:null}
@@ -1455,7 +1482,9 @@ function chHTML(){
    ${mine||c.owner===me?`<button class="xs" data-a="ck-del" data-id="${esc(k.id)}" aria-label="Apagar check-in">${delArm===k.id?'<b style="color:var(--ac);font-size:13px">Apagar?</b>':I.x}</button>`:''}</div>
    <h3 style="margin-top:10px">${esc(k.title)}</h3><div class="stats">${num(k.dur)?`<span><b>${fmt(num(k.dur))}</b> min</span>`:''}${num(k.vol)?`<span><b>${fmt(num(k.vol))}</b> kg</span>`:''}</div>
    ${ph?`<img src="${ph}" alt="Foto do check-in de ${esc(uName(k.uid))}" loading="lazy">`:''}${k.note?`<p class="cap">${esc(k.note)}</p>`:''}
-   <button class="like ${liked?'on':''}" data-a="ck-like" data-id="${esc(k.id)}" aria-pressed="${liked}">${I.flame}${(k.likes||[]).length||''}</button></div>`}).join('')
+   <div class="row" style="gap:8px"><button class="like ${liked?'on':''}" data-a="ck-like" data-id="${esc(k.id)}" aria-pressed="${liked}">${I.flame}${(k.likes||[]).length||''}</button>
+   <button class="like" data-a="cm-open" data-id="${esc(k.id)}" aria-expanded="${S.cmOpen===k.id}">${I.chat}${cms(k).length||''}<span class="sr">comentários</span></button></div>
+   ${cmHTML(k,c,me)}</div>`}).join('')
    :`<div class="card empty">Ninguém fez check-in ainda. Seja o primeiro!</div>`;
  }else{
   body=`<div class="card rk">${R.map((r,i)=>`<div class="${r.uid===me?'me':''}"><b class="pos ${i<3&&r.pts?'p'+(i+1):''}">${i+1}</b>${avatar(r.uid)}<div class="info"><div class="wh"><span>${esc(uName(r.uid))}${S.users[r.uid]&&S.users[r.uid].lv?` <small>Nv ${num(S.users[r.uid].lv)}</small>`:''}</span><b>${fmt(r.pts)} <small>${r.pts===1?SC[2]:SC[1]}</small></b></div><div class="bar"><i style="width:${r.pts/top*100}%"></i></div></div></div>`).join('')}</div>`;
@@ -1515,7 +1544,7 @@ document.addEventListener('change',async ev=>{
 });
 const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>CODE_CH[b%CODE_CH.length]).join('');
-Object.assign(A,planActions,genActions,plcActions,corpoActions);
+Object.assign(A,planActions,genActions,plcActions,corpoActions,cmActions);
 Object.assign(A,{
  'calc-apply':()=>calcApply(),
  google:()=>{signInWithPopup(auth,new GoogleAuthProvider()).catch(authMsg)},
@@ -1568,7 +1597,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=17;
+const APP_V=18;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 

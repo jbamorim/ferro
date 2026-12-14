@@ -44,9 +44,23 @@ service cloud.firestore {
         allow create: if signed() && me() in ch().members
           && request.resource.data.uid == me()
           && request.resource.data.photo is string && request.resource.data.photo.size() < 600000;
-        // Autor edita o seu; os outros membros só curtem.
+        // Comentários (lista "cm"): cada um acrescenta só o próprio comentário, de até 300 letras,
+        // e apaga só o próprio (o dono do desafio pode apagar qualquer um).
+        function cmOk() {
+          let o = resource.data.get('cm', []);
+          let n = request.resource.data.cm;
+          let add = n.removeAll(o);
+          let rem = o.removeAll(n);
+          return n is list && n.size() <= 200 && (
+            (add.size() == 1 && rem.size() == 0 && add[0].keys().hasOnly(['id', 'u', 't', 'ts'])
+              && add[0].u == me() && add[0].t is string && add[0].t.size() >= 1 && add[0].t.size() <= 300)
+            || (add.size() == 0 && rem.size() == 1 && (rem[0].u == me() || ch().owner == me())));
+        }
+        // Autor edita o seu; os outros membros curtem e comentam.
         allow update: if signed() && me() in ch().members
-          && (resource.data.uid == me() || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']));
+          && (resource.data.uid == me()
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cm']) && cmOk()));
         // Autor ou dono do desafio apagam.
         allow delete: if signed() && (resource.data.uid == me() || ch().owner == me());
       }
