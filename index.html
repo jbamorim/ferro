@@ -202,6 +202,8 @@ body[data-v=home] #lvchip,body[data-v=perfil] #lvchip{display:none}
 .sw i{width:50px;height:30px;flex:none;border-radius:999px;background:var(--line);position:relative;transition:background .2s}.sw i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s}
 .sw input:checked+i{background:var(--ok)}.sw input:checked+i::after{transform:translateX(20px)}.sw input:focus-visible+i{outline:3px solid var(--ac);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.sw i,.sw i::after{transition:none}}
+.ind-c{background:#ffb3c7;color:#2b0712;margin-top:28px}.ind-t{display:flex;gap:14px;align-items:flex-start}.ind-e{font-size:34px;line-height:1}.ind-c .hc-t{font-size:28px}.ind-c p{margin:4px 0 0;font-weight:600;opacity:.85}
+.ind-b{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}.ind-b .hc-go{margin:0}.ind-v{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #2b071240;color:inherit;font-weight:700;font-size:14px;text-decoration:none}
 .hgreet{display:flex;align-items:center;gap:12px;margin-top:16px}.hgreet .info{flex:1;min-width:0;display:flex;flex-direction:column}.hgreet .info b{font-size:20px;line-height:1.2}.hgreet small{font-size:13px}
 .hav{width:48px;height:48px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;flex:none}
 .hstreak{display:flex;align-items:center;gap:5px;background:var(--sf);border-radius:999px;padding:8px 12px;font-weight:700;font-size:14px;flex:none}.hstreak svg{width:16px;height:16px;color:var(--ac)}
@@ -668,7 +670,11 @@ function planInner(){
  else plan=`<span class="hc-pill">Treino livre</span><b class="hc-t">Bora treinar?</b><p>Monte uma rotina para o app preparar seu treino do dia.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="hc-go" data-a="start-empty">Começar treino</button><button class="hc-go alt" data-a="gd-rt">Montar rotina</button></div>`;
  return plan;
 }
+const LANDING=new URL('conheca/',location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,'')).href;
 const hdActions={
+ 'ind-share':async()=>{const t='Tô usando o Ferro para treino, dieta e desafios com a galera. É grátis e instala direto do navegador:';
+  try{if(navigator.share){await navigator.share({title:'Ferro',text:t,url:LANDING});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(t+' '+LANDING);toast('Link copiado. Cole no WhatsApp.')}catch(e){toast('Não consegui copiar aqui.')}},
  'dday':b=>{S.day=b.dataset.k;render()},
  'hd-day':b=>{S.day=b.dataset.k;S.view='dieta';render();window.scrollTo(0,0)},
  'hd-water':()=>{const was=S.day;S.day=dkey();addWater(num(S.prof.cup)||250);S.day=was;render();toast(`+${mlTx(num(S.prof.cup)||250)} de água.`)}
@@ -2090,6 +2096,8 @@ function perfilHTML(C){
  <div class="card"><div class="swl">${sw('pf-soc',!S.prof.socOff,'Mostrar minha atividade para amigos','Último treino, semana, sequência, conquistas, troféus e recordes.')}
   ${sw('pf-prp',!S.prof.prPostOff,'Postar meus recordes nos desafios','')}</div>
   <p class="note" style="margin-bottom:0">Seus treinos detalhados e sua dieta são só seus. Amigos veem seu nome, nível, os check-ins que você posta e, se você deixar, o resumo acima.</p></div>
+ <div class="hc ind-c"><div class="ind-t"><span class="ind-e" aria-hidden="true">📣</span><div><b class="hc-t">Chame a galera</b><p>Mande a página do Ferro para quem você quer ver no próximo desafio.</p></div></div>
+  <div class="ind-b"><button class="hc-go" data-a="ind-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5"/></svg>Compartilhar</button><a class="ind-v" href="conheca/" target="_blank" rel="noopener">Ver a página</a></div></div>
  <h2>Metas de dieta</h2>
  <div class="card"><div class="grid2">${fld('kcal','Calorias (kcal)',P.kcal)}${fld('water','Água (ml)',P.water)}${fld('p','Proteína (g)',P.p)}${fld('c','Carboidratos (g)',P.c)}${fld('f','Gorduras (g)',P.f)}</div>
  <button class="btn blue wide" data-a="go" data-v="calc">${I.calc}Calculadora de IMC, macros e água</button></div>
@@ -2898,7 +2906,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=45;
+const APP_V=46;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
