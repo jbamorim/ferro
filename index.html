@@ -158,6 +158,13 @@ body.kb nav.bot{display:none!important}body.kb #rest{bottom:calc(8px + env(safe-
 #rest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(68px + env(safe-area-inset-bottom));z-index:40;width:min(688px,calc(100% - 24px));background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px #0005}
 #rest[hidden]{display:none}
 #rest.ring{background:var(--ac);color:#fff}
+.guide{border:1px solid var(--ac)}.gstep{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.gstep:first-of-type{border-top:0}.gstep .info{flex:1;min-width:0}.gstep .info div{font-weight:600}
+.gstep.ok .info div{color:var(--mute);text-decoration:line-through}.gck{width:24px;height:24px;flex:none;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center}.gstep.ok .gck{background:var(--ok);border-color:var(--ok);color:#fff}.gck svg{width:15px;height:15px}
+.gstep.nx .gck{border-color:var(--ac)}
+.welc h2{margin:6px 0}.wlogo{font:800 28px var(--hd);color:var(--ac);letter-spacing:1px}.wli{display:flex;gap:12px;align-items:flex-start;padding:8px 0}.wli span{font-size:26px;line-height:1}.wli b{display:block}.wli small{color:var(--mute)}
+.steps{padding-left:20px;line-height:1.6}.steps li{margin:6px 0}
+.champ{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#ffb80022,transparent);border:1px solid #ffb80066}.champ .crown{font-size:34px}.champ .info{display:flex;flex-direction:column}.champ b{font:800 22px/1.1 var(--hd)}.champ small{color:var(--mute)}
+.seg.sm2{margin:10px 0 0}.crw{color:#ffb800!important}
 .ro{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);background:var(--sf);touch-action:none}.ro .info{flex:1;min-width:0}.ro.done .info{opacity:.6}
 .ro-h{font-size:22px;color:var(--mute);width:40px;min-height:44px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none}
 .ro.drag{position:relative;z-index:2;box-shadow:0 8px 24px #0007;border-radius:12px;background:var(--sf2)}
@@ -564,7 +571,7 @@ function homeHTML(C){
   <div class="kpi"><b class="flame">${C.wStreak}</b><span>${C.wStreak===1?'semana':'semanas'} seguidas na meta</span></div>
   <div class="kpi"><b>${C.dStreak}</b><span>${C.dStreak===1?'dia':'dias'} seguidos registrando</span></div>
  </div>
- ${mesCard()}${wkCard()}${todayCard()}${msUndoHTML()||mealSugHTML()}${waterNudgeHTML()}${forgotCard()}
+ ${guideHTML()}${mesCard()}${wkCard()}${todayCard()}${msUndoHTML()||mealSugHTML()}${waterNudgeHTML()}${forgotCard()}
  <div class="row" style="margin-top:12px">
   ${S.active?`<button class="btn pri" data-a="go" data-v="live">${I.lift}Voltar ao treino em andamento</button>`:(()=>{const t=todayPlan();
    return t&&t.r&&!t.done?`<button class="btn pri" data-a="rt-start" data-id="${esc(t.r.id)}">${I.lift}Começar ${esc(t.r.name)}</button>`:`<button class="btn pri" data-a="start-empty">${I.lift}Começar treino</button>`})()}
@@ -1168,7 +1175,7 @@ function drawCalc(){
 let calcT=null;
 document.addEventListener('input',ev=>{if(ev.target.id&&ev.target.id.startsWith('cb-'))drawCalc()});
 document.addEventListener('change',ev=>{if(!ev.target.id||!ev.target.id.startsWith('cb-'))return;drawCalc();const b=readBody();delete b.w;S.prof.body=b;clearTimeout(calcT);calcT=setTimeout(saveProf,800)});
-const calcApply=()=>{const b=readBody(),r=calcRes(b);if(!r||!r.kcal)return;
+const calcApply=()=>{const b=readBody(),r=calcRes(b);if(!r||!r.kcal)return;S.prof.calcDone=true;
  Object.assign(S.prof,{kcal:r.kcal,p:r.p,c:r.c,f:r.f,water:r.water});const bb={...b};delete bb.w;S.prof.body=bb;
  const w=num(b.w),ws=S.prof.weights||(S.prof.weights=[]),last=ws[ws.length-1];
  if(w>0&&(!last||last.kg!==w)){const k=dkey(),i=ws.findIndex(x=>x.d===k);if(i>=0)ws[i].kg=w;else ws.push({d:k,kg:w});ws.sort((x,y)=>x.d<y.d?-1:1)}
@@ -1705,6 +1712,52 @@ function schedHTML(){
 document.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||t.dataset.sch===undefined)return;S.prof.sched=Object.assign({},S.prof.sched||{},{[t.dataset.sch]:t.value});saveProf();toast('Agenda salva.')});
 
 /* ---------- Refeição de sempre: o app sugere o que você costuma comer neste horário ---------- */
+/* ---------- Primeiros passos: lista que some sozinha quando tudo estiver feito ---------- */
+const isInstalled=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function guideSteps(){const P=S.prof;return[
+ {k:'name',t:'Diga seu nome',d:'Para os amigos te reconhecerem nos desafios.',ok:!!(P.name||'').trim(),a:'gd-name',b:'Colocar nome'},
+ {k:'rt',t:'Monte sua rotina de treino',d:'O app pode montar uma para você pelo seu objetivo.',ok:(P.routines||[]).length>0,a:'gd-rt',b:'Montar rotina'},
+ {k:'diet',t:'Calcule suas metas da dieta',d:'Calorias, proteína e água ideais para você.',ok:!!P.calcDone||num(P.kcal)!==2500||num(P.p)!==160,a:'gd-diet',b:'Calcular'},
+ {k:'w',t:'Faça seu primeiro treino',d:'Marque as séries com um toque na barra de baixo.',ok:wList().length>0,a:'gd-w',b:'Começar'},
+ {k:'ch',t:'Entre em um desafio',d:'Peça o código para quem te convidou.',ok:S.chs.length>0,a:'ch-join-open',b:'Tenho um código'},
+ {k:'inst',t:'Coloque o Ferro na tela inicial',d:'Abre como um app, em tela cheia e mais rápido.',ok:isInstalled()||!!P.instOk,a:'gd-inst',b:'Como fazer'}]}
+function guideHTML(){
+ if(S.prof.guideOff||S.active)return'';const L=guideSteps(),done=L.filter(x=>x.ok).length;if(done===L.length)return'';
+ const nx=L.find(x=>!x.ok);
+ return`<div class="card guide"><div class="wh"><h3>🚀 Primeiros passos</h3><button class="lnk" data-a="gd-off">Ocultar</button></div>
+ <div class="bar" style="margin:8px 0 4px"><i style="width:${done/L.length*100}%"></i></div><small class="mute">${done} de ${L.length} feitos</small>
+ ${L.map(x=>`<div class="gstep${x.ok?' ok':''}${x===nx?' nx':''}"><span class="gck">${x.ok?I.check:''}</span><div class="info"><div>${x.t}</div>${x===nx?`<small>${x.d}</small>`:''}</div>${x.ok?'':`<button class="btn ${x===nx?'pri':'ghost'} sm" style="margin:0" data-a="${x.a}">${x.b}</button>`}</div>`).join('')}</div>`;
+}
+function welcomeMaybe(){setTimeout(()=>{if(LS.get('ferro.welc')||S.prof.guideOff||wList().length||S.active)return;
+ if(pendingJoin||!$('#sheet').hidden){setTimeout(welcomeMaybe,1500);return}LS.set('ferro.welc',1);openWelcome()},900)}
+function openWelcome(){
+ openSheet(`<div class="welc"><div class="wlogo">FERRO</div><h2>Bem-vindo${S.prof.name?', '+esc(S.prof.name):''}! 💪</h2>
+ <p>O Ferro junta seu <b>treino</b>, sua <b>dieta</b> e os <b>desafios com os amigos</b> num lugar só.</p>
+ <div class="wli"><span>🏋️</span><div><b>Treino</b><small>Monte rotinas, marque as séries com um toque e veja sua evolução e seus recordes.</small></div></div>
+ <div class="wli"><span>🥗</span><div><b>Dieta</b><small>Registre refeições e água e acompanhe calorias e proteína do dia.</small></div></div>
+ <div class="wli"><span>🏆</span><div><b>Desafios</b><small>Faça check-in depois do treino, dispute o ranking e seja o campeão da semana.</small></div></div>
+ <p class="note">Você ganha XP e sobe de nível com tudo o que registra. No Início tem um passo a passo para começar.</p>
+ <button class="btn pri wide" data-a="gd-start">Começar</button></div>`);
+}
+const gdActions={
+ 'gd-start':()=>{LS.set('ferro.welc',1);closeSheet();S.view='home';render();window.scrollTo(0,0)},
+ 'gd-off':()=>{S.prof.guideOff=true;saveProf();render();toast('Passo a passo oculto. Dá para reativar no Perfil.')},
+ 'gd-on':()=>{S.prof.guideOff=false;saveProf();S.view='home';render();window.scrollTo(0,0)},
+ 'gd-name':()=>{openSheet(`<div class="shead"><h2>Como te chamam?</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
+  <label class="l" for="gd-n">Seu nome ou apelido</label><input class="f" id="gd-n" maxlength="30" value="${esc(S.prof.name||'')}" placeholder="Ex.: João">
+  <p class="note">Aparece para os amigos nos desafios.</p><button class="btn pri wide" data-a="gd-name-ok">Salvar</button>`);setTimeout(()=>{const i=$('#gd-n');if(i)i.focus()},100)},
+ 'gd-name-ok':()=>{const v=$('#gd-n').value.trim().slice(0,30);if(!v){toast('Escreva seu nome.');return}S.prof.name=v;saveProf();closeSheet();render();toast(`Prazer, ${v}!`)},
+ 'gd-rt':()=>{S.view='gerar';render();window.scrollTo(0,0)},
+ 'gd-diet':()=>{S.view='calc';render();window.scrollTo(0,0)},
+ 'gd-w':()=>{const t=todayPlan();if(t&&t.r)A['rt-start']({dataset:{id:t.r.id}});else{S.view='treino';render();window.scrollTo(0,0)}},
+ 'gd-inst':()=>{const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  openSheet(`<div class="shead"><h2>Ferro na tela inicial</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
+  ${ios?`<ol class="steps"><li>Abra este site no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li><li>Role e toque em <b>Adicionar à Tela de Início</b>.</li><li>Toque em <b>Adicionar</b>. Pronto: o Ferro vira um ícone como os outros apps.</li></ol>`
+   :`<ol class="steps"><li>Abra este site no <b>Chrome</b>.</li><li>Toque nos <b>três pontinhos</b> (⋮) no canto de cima.</li><li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li>Confirme. Pronto: o Ferro vira um ícone como os outros apps.</li></ol>`}
+  <p class="note">Depois, abra sempre pelo ícone: seus dados continuam os mesmos.</p>
+  <button class="btn pri wide" data-a="gd-inst-ok">Já fiz</button>`)},
+ 'gd-inst-ok':()=>{S.prof.instOk=true;saveProf();closeSheet();render()}
+};
 function waterNudgeHTML(){
  const k=dkey(),d=S.d[k]||{},h=new Date().getHours()+new Date().getMinutes()/60,P=S.prof,goal=num(P.water)||3000,cup=num(P.cup)||250;
  if(h<9||h>=22)return'';
@@ -1903,6 +1956,7 @@ function perfilHTML(){
  <div class="card"><div class="row"><input class="f" id="bw" inputmode="decimal" placeholder="Seu peso hoje (kg)" style="flex:1"><button class="btn pri" data-a="bw-add">Registrar</button></div>
   ${ws.length>1?`<svg class="chart" id="wchart"></svg>`:''}<button class="btn ghost wide" data-a="go" data-v="corpo">Medidas do corpo e fotos de progresso</button>
   ${ws.slice(-5).reverse().map(w=>`<div class="it"><div class="info"><div>${String(w.kg).replace('.',',')} kg</div></div><small>${dateLbl(w.d)}</small><button class="xs" data-a="bw-rm" data-d="${w.d}" aria-label="Remover">${I.x}</button></div>`).join('')}</div>
+ ${S.prof.guideOff?`<button class="btn ghost wide" data-a="gd-on">🚀 Mostrar o passo a passo de novo</button>`:''}
  <h2>Backup dos dados</h2>
  <div class="card"><p style="margin:0 0 10px">Copie todos os seus dados como texto para guardar ou levar para outro lugar. Para restaurar, cole abaixo e importe.</p>
   <div class="row"><button class="btn" data-a="exp">Copiar backup</button><button class="btn" data-a="dl">Baixar arquivo</button></div>
@@ -2114,12 +2168,12 @@ function listen(){
   const w={},d={};let prof=null,act=null;
   snap.forEach(ds=>{const x=ds.data(),id=ds.id;if(id==='profile')prof=x;else if(id==='active')act=x;else if(id.startsWith('w-'))w[id]=x;else if(id.startsWith('d-'))d[id.slice(2)]=x});
   const sig=JSON.stringify([w,d,prof,act]);if(sig===lastSig&&loaded){return}
-  if(!snap.metadata.fromCache&&!loaded&&sig===lastSig){loaded=true;if(S.active&&S.view==='home'){S.view='live';render()}checkMigration(snap.empty);syncPublic();checkNotice();flushErr();settleTrophies();if(pendingJoin&&$('#sheet').hidden)openJoin(pendingJoin);return}
+  if(!snap.metadata.fromCache&&!loaded&&sig===lastSig){loaded=true;if(S.active&&S.view==='home'){S.view='live';render()}checkMigration(snap.empty);syncPublic();checkNotice();flushErr();settleTrophies();welcomeMaybe();if(pendingJoin&&$('#sheet').hidden)openJoin(pendingJoin);return}
   lastSig=sig;
   S.w=w;S.d=d;S.prof=Object.assign(defProf(),prof||{});
   if(!S.prof.name&&S.user.name)S.prof.name=S.user.name;
   if(act&&act.start&&!S.active&&Date.now()-finishedAt>20000){S.active=act;LS.set(actKey(),S.active)}
-  if(!snap.metadata.fromCache&&!loaded){loaded=true;if(S.active&&S.view==='home')S.view='live';checkMigration(snap.empty);syncPublic();checkNotice();flushErr();settleTrophies();if(pendingJoin&&$('#sheet').hidden)openJoin(pendingJoin)}
+  if(!snap.metadata.fromCache&&!loaded){loaded=true;if(S.active&&S.view==='home')S.view='live';checkMigration(snap.empty);syncPublic();checkNotice();flushErr();settleTrophies();welcomeMaybe();if(pendingJoin&&$('#sheet').hidden)openJoin(pendingJoin)}
   cacheLocal();
   if(S.view==='live'||typing()||!$('#sheet').hidden){drawHead(compute());return}
   render();
@@ -2145,6 +2199,12 @@ const today=()=>dkey();
 const isActive=c=>today()>=c.start&&today()<=c.end;
 const dShort=k=>{const d=parseD(k);return d.getDate()+'/'+pad(d.getMonth()+1)};
 function chStatus(c){const t=today();if(t<c.start){const n=Math.round((parseD(c.start)-parseD(t))/864e5);return`Começa em ${n} dia${n===1?'':'s'}`}if(t>c.end)return'Encerrado';const n=Math.round((parseD(c.end)-parseD(t))/864e5);return n?`Faltam ${n} dia${n===1?'':'s'}`:'Último dia'}
+// semanas de segunda a domingo dentro do período do desafio
+function chWeeks(c){const out=[],t=dkey();let ws=wkStart(parseD(c.start));
+ for(;dkey(ws)<=c.end&&dkey(ws)<=t;ws=addD(ws,7)){const a=dkey(ws)<c.start?c.start:dkey(ws),e=dkey(addD(ws,6)),b=e>c.end?c.end:e;out.push({a,b,ws,done:b<t})}return out}
+function weekRank(c,w,list=S.chk){return ranking({...c,start:w.a,end:w.b},list)}
+// coroas: quantas semanas completas cada um venceu (empate: todos levam)
+function crowns(c,list=S.chk){const o={};for(const w of chWeeks(c)){if(!w.done)continue;const R=weekRank(c,w,list);const top=R[0]&&R[0].pts;if(!top)continue;for(const r of R)if(r.pts===top)(o[r.uid]=o[r.uid]||[]).push(w.a)}return o}
 function ranking(c,list=S.chk){
  const m={};for(const u of c.members||[])m[u]={uid:u,days:new Set(),n:0,min:0};
  for(const k of list){if(isPR(k)||k.date<c.start||k.date>c.end)continue;const r=m[k.uid];if(!r)continue;r.days.add(k.date);r.n++;r.min+=num(k.dur)}
@@ -2460,6 +2520,7 @@ function openTeams(){
  ${teamsOf(c)?`<button class="btn ghost wide" style="margin-top:8px" data-a="tm-off">${delArm==='tm-off'?'Toque de novo para voltar ao modo individual':'Desativar times'}</button>`:''}`);
 }
 const tmKeepNames=()=>{const t=S.tmEdit;if(!t)return;t.names=Array.from({length:t.n},(_,i)=>{const el=$('#tm-nm'+i);return el?el.value.trim().slice(0,24):(t.names||[])[i]||''})};
+const rkActions={'rk-w':b=>{S.rkW=b.dataset.v==='1';render()}};
 const tmActions={
  'tm-open':()=>{S.tmEdit=null;delArm=null;openTeams()},
  'tm-n':b=>{tmKeepNames();const t=S.tmEdit;t.n=+b.dataset.v;for(const u in t.of)if(t.of[u]>=t.n)delete t.of[u];openTeams()},
@@ -2473,7 +2534,7 @@ const tmActions={
 };
 
 function openChallenge(cid){
- S.ch=cid;S.view='ch';S.chTab='rank';S.chk=[];S.chkWait=true;S.feedN=30;
+ S.ch=cid;S.view='ch';S.chTab='rank';S.chk=[];S.chkWait=true;S.feedN=30;S.rkW=false;
  if(unsubChk)unsubChk();
  unsubChk=onSnapshot(query(collection(fs,'challenges',cid,'checkins'),orderBy('ts','desc'),limit(400)),snap=>{
   S.chk=snap.docs.map(x=>({id:x.id,...x.data()}));S.chkWait=false;loadUsers(S.chk.map(k=>k.uid));setTimeout(()=>migrateMyPhotos(cid,S.chk),3000);
@@ -2512,12 +2573,18 @@ function chHTML(){
    :`<div class="card empty">Ninguém fez check-in ainda. Seja o primeiro!</div>`;
   if(S.chk.length>shown.length)body+=`<button class="btn ghost wide" data-a="feed-more">Ver mais check-ins (${S.chk.length-shown.length})</button>`;
  }else{
-  body=`${teamsHTML(c,R,SC,me)}<div class="card rk">${R.map((r,i)=>`<div class="${r.uid===me?'me':''}"><b class="pos ${i<3&&r.pts?'p'+(i+1):''}">${i+1}</b><button class="avb" data-a="fr-open" data-id="${esc(r.uid)}" aria-label="Ver perfil de ${esc(uName(r.uid))}">${avatar(r.uid)}</button><div class="info"><div class="wh"><span>${tDot(c,r.uid)}${esc(uName(r.uid))}${S.users[r.uid]&&S.users[r.uid].lv?` <small>Nv ${num(S.users[r.uid].lv)}</small>`:''}</span><b>${fmt(r.pts)} <small>${r.pts===1?SC[2]:SC[1]}</small></b></div><div class="bar"><i style="width:${r.pts/top*100}%"></i></div></div></div>`).join('')}</div>`;
+  const WK=chWeeks(c),CR=crowns(c),wkMode=S.rkW&&WK.length,cw=WK[WK.length-1],prevW=[...WK].reverse().find(w=>w.done);
+  const RR=wkMode?weekRank(c,cw):R,topR=Math.max(1,RR[0]?RR[0].pts:1);
+  const champ=prevW?(()=>{const P=weekRank(c,prevW),t=P[0]&&P[0].pts;if(!t)return'';const W=P.filter(r=>r.pts===t);
+   return`<div class="card champ"><span class="crown">👑</span><div class="info"><small>${W.length>1?'Campeões':'Campeão'} da semana ${dShort(prevW.a)} a ${dShort(prevW.b)}</small><b>${W.map(r=>r.uid===me?'Você':esc(uName(r.uid))).join(' e ')}</b><small>${fmt(t)} ${t===1?SC[2]:SC[1]}</small></div></div>`})():'';
+  const rkSeg=WK.length>1||isActive(c)?`<div class="seg sm2">${[[0,'Geral'],[1,'Esta semana']].map(([k,n])=>`<button data-a="rk-w" data-v="${k}" aria-pressed="${!!S.rkW===!!k}">${n}</button>`).join('')}</div>`:'';
+  const wkNote=wkMode?`<p class="note" style="margin:4px 2px 8px">${dShort(cw.a)} a ${dShort(cw.b)} · zera toda segunda. Quem fizer mais pontos na semana leva a coroa 👑.</p>`:'';
+  body=`${champ}${rkSeg}${wkNote}${wkMode?'':teamsHTML(c,R,SC,me)}<div class="card rk">${RR.map((r,i)=>`<div class="${r.uid===me?'me':''}"><b class="pos ${i<3&&r.pts?'p'+(i+1):''}">${i+1}</b><button class="avb" data-a="fr-open" data-id="${esc(r.uid)}" aria-label="Ver perfil de ${esc(uName(r.uid))}">${avatar(r.uid)}</button><div class="info"><div class="wh"><span>${tDot(c,r.uid)}${esc(uName(r.uid))}${CR[r.uid]?` <small class="crw" title="Semanas vencidas">👑${CR[r.uid].length>1?CR[r.uid].length:''}</small>`:''}${S.users[r.uid]&&S.users[r.uid].lv?` <small>Nv ${num(S.users[r.uid].lv)}</small>`:''}</span><b>${fmt(r.pts)} <small>${r.pts===1?SC[2]:SC[1]}</small></b></div><div class="bar"><i style="width:${r.pts/topR*100}%"></i></div></div></div>`).join('')}</div>`;
  }
  return`<button class="btn ghost sm" style="margin-top:14px" data-a="go" data-v="ch">${I.left}Desafios</button>
  <section class="hero" style="display:block"><h1>${esc(c.name)}</h1>${c.desc?`<p>${esc(c.desc)}</p>`:''}<p>${dShort(c.start)} a ${dShort(c.end)} · ${chStatus(c)} · pontuação: ${(SCORE[c.scoring]||SCORE.dias)[0].toLowerCase()}</p>
  ${(()=>{const t=teamsOf(c),ti=teamIdx(c,me);if(!t||ti<0||c.end<today())return'';const TR=teamRank(c,R),my=TR.find(x=>x.i===ti),k=TR.filter(x=>x.pts>my.pts).length,tie=TR.filter(x=>x.pts===my.pts).length>1;return`<p style="font:800 26px/1.1 var(--hd);margin-top:10px"><i class="tdot" style="background:${TCOL[ti]};width:16px;height:16px;border:2px solid #fff"></i>${esc(tName(t,ti))} ${tie?'empatado ':''}em ${k+1}º lugar</p>`})()}
- ${c.end<today()?podiumHTML(c,R):pos?`<p style="font:800 ${teamsOf(c)?'20':'26'}px/1.1 var(--hd);margin-top:10px">Você está em ${pos}º lugar</p>`:''}</section>
+ ${c.end<today()?podiumHTML(c,R):pos?`<p style="font:800 ${teamsOf(c)?'20':'26'}px/1.1 var(--hd);margin-top:10px">Você está em ${pos}º lugar</p>`:''}${c.end>=today()&&c.start<=today()?(()=>{const W=chWeeks(c),w=W[W.length-1];if(!w)return'';const R2=weekRank(c,w),r=R2.find(x=>x.uid===me);if(!r||!r.pts)return`<p style="margin-top:6px">Nesta semana você ainda não pontuou. A coroa 👑 está em jogo!</p>`;const p=R2.filter(x=>x.pts>r.pts).length+1;return`<p style="margin-top:6px">${p===1?'👑 Você lidera a semana!':`Nesta semana: ${p}º lugar`}</p>`})():''}</section>
  <div class="row" style="margin-top:12px">${isActive(c)?`<button class="btn pri" data-a="ck-open" data-id="${esc(c.id)}">${I.check}Fazer check-in</button>`:''}<button class="btn" data-a="ch-invite">Convidar · <span class="code">${esc(c.code)}</span></button></div>
  ${seg}${body}
  ${c.owner===me&&!teamsOf(c)&&S.chTab!=='feed'?`<button class="btn ghost wide" style="margin-top:12px" data-a="tm-open">Dividir em times</button>`:''}
@@ -2575,7 +2642,7 @@ document.addEventListener('change',async ev=>{
 });
 const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>CODE_CH[b%CODE_CH.length]).join('');
-Object.assign(A,planActions,genActions,plcActions,corpoActions,cmActions,repActions,excActions,mesActions,shopActions,holdActions,qActions,wtActions,msActions,roActions,wkActions,tmActions,impActions,delActions,socActions);
+Object.assign(A,planActions,genActions,plcActions,corpoActions,cmActions,repActions,excActions,mesActions,shopActions,holdActions,qActions,wtActions,msActions,roActions,wkActions,gdActions,rkActions,tmActions,impActions,delActions,socActions);
 Object.assign(A,{
  'calc-apply':()=>calcApply(),
  google:()=>{signInWithPopup(auth,new GoogleAuthProvider()).catch(authMsg)},
@@ -2646,7 +2713,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=38;
+const APP_V=39;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
