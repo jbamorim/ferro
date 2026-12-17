@@ -159,7 +159,7 @@ body.kb nav.bot{display:none!important}body.kb #rest{bottom:calc(8px + env(safe-
 #rest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));z-index:40;width:min(688px,calc(100% - 24px));background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px #0005}
 #rest[hidden]{display:none}
 #rest.ring{background:var(--ac);color:#fff}
-body[data-v=home] #lvchip{display:none}
+body[data-v=home] #lvchip,body[data-v=perfil] #lvchip{display:none}
 .qtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
 .qt{border:0;border-radius:22px;min-height:88px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;font-weight:700;font-size:14px;line-height:1.2}.qt svg{width:22px;height:22px}
 .peach{background:#ff9b6b;color:#1b1206}.sky{background:#8ec5ff;color:#06182b}.mint{background:#8be0b5;color:#052116}.lil{background:#b9a7ff;color:#160f2e}.sun{background:#ffd37a;color:#251a00}
@@ -192,6 +192,16 @@ body[data-v=home] #lvchip{display:none}
 .frs.good{background:#8be0b5;color:#052116}.frs.mid{background:#8ec5ff;color:#06182b}.frs.bad{background:#ffb4a6;color:#4a0d02}
 .prg.pastel div{border-radius:20px;padding:12px 14px}.prg.pastel div:nth-child(1){background:#ff9b6b;color:#1b1206}.prg.pastel div:nth-child(2){background:#8ec5ff;color:#06182b}.prg.pastel div:nth-child(3){background:#8be0b5;color:#052116}.prg.pastel div:nth-child(4){background:#b9a7ff;color:#160f2e}
 .prg.pastel small,.prg.pastel .stale{color:inherit!important;opacity:.8}
+.pf-c{background:#b9a7ff;color:#160f2e}.pf-top{display:flex;gap:14px;align-items:center}.pf-av{width:64px;height:64px;flex:none;border-radius:50%;background:#160f2e;color:#b9a7ff;display:flex;align-items:center;justify-content:center;font:800 26px/1 var(--hd)}
+.pf-c .hc-t{font-size:32px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-c p{margin:2px 0 0;font-weight:600}.pf-c .hbar{background:#160f2e26}.pf-c .hbar i{background:#160f2e}.pf-xp{color:inherit;opacity:.8;font-weight:600}
+.pf-st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px}.pf-st span{background:#ffffff59;border-radius:16px;padding:10px;font-size:12px;font-weight:600;display:flex;flex-direction:column}.pf-st b{font:800 26px/1 var(--hd)}
+.pf-w{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.pf-w>div:first-child{display:flex;flex-direction:column}.pf-w small{color:var(--mute);font-weight:600}.pf-w b{font:800 36px/1 var(--hd)}.pf-w b small{font-size:16px}
+.pf-dw{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--sf2);align-self:flex-start;margin-top:4px}.pf-dw.dn{background:#8be0b5;color:#052116}.pf-dw.up{background:#ffd37a;color:#251a00}
+.swl{display:flex;flex-direction:column;margin-top:6px}.sw{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:52px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}.swl .sw:first-child{border-top:0}
+.sw>span{display:flex;flex-direction:column}.sw small{color:var(--mute);font-size:12.5px;margin-top:2px}.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw i{width:50px;height:30px;flex:none;border-radius:999px;background:var(--line);position:relative;transition:background .2s}.sw i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s}
+.sw input:checked+i{background:var(--ok)}.sw input:checked+i::after{transform:translateX(20px)}.sw input:focus-visible+i{outline:3px solid var(--ac);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.sw i,.sw i::after{transition:none}}
 .hgreet{display:flex;align-items:center;gap:12px;margin-top:16px}.hgreet .info{flex:1;min-width:0;display:flex;flex-direction:column}.hgreet .info b{font-size:20px;line-height:1.2}.hgreet small{font-size:13px}
 .hav{width:48px;height:48px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;flex:none}
 .hstreak{display:flex;align-items:center;gap:5px;background:var(--sf);border-radius:999px;padding:8px 12px;font-weight:700;font-size:14px;flex:none}.hstreak svg{width:16px;height:16px;color:var(--ac)}
@@ -2050,29 +2060,39 @@ function conqHTML(C){
 }
 
 /* ---------- Perfil ---------- */
-function perfilHTML(){
+function perfilHTML(C){
  const P=S.prof,ws=P.weights||[];
+ const nm=(P.name||'').trim(),ini=(nm?nm.split(/\s+/).slice(0,2).map(x=>x[0]).join(''):'F').toUpperCase(),pct=Math.max(0,Math.min(1,(C.xp-C.lo)/(C.hi-C.lo)));
+ const lastW=ws.length?ws[ws.length-1]:null,prevW=ws.length>1?ws[ws.length-2]:null,dW=lastW&&prevW?Math.round((lastW.kg-prevW.kg)*10)/10:null;
+ const sw=(id,on,l,sub)=>`<label class="sw"><span><b>${l}</b>${sub?`<small>${sub}</small>`:''}</span><input type="checkbox" id="${id}" ${on?'checked':''} role="switch"><i aria-hidden="true"></i></label>`;
  const fld=(id,l,v,u)=>`<div><label class="l" for="pf-${id}">${l}</label><input class="f" id="pf-${id}" data-p="${id}" inputmode="decimal" value="${v}"${u?` aria-describedby="u-${id}"`:''}></div>`;
- return`<h2>Perfil</h2>
- <div class="row"><button class="btn ghost" data-a="go" data-v="conq">${I.trophy}Conquistas</button><button class="btn ghost" data-a="go" data-v="corpo">${I.camera}Medidas e fotos</button></div>
- <div class="card"><div class="wh"><span class="pill on"><i></i>Conectado: ${esc(S.user.email||S.user.name)}</span><button class="btn ghost sm" data-a="logout">${delArm==='logout'?'Confirmar saída':'Sair da conta'}</button></div>
-  <p class="note">Versão ${APP_V} do app · ID da conta: <code style="user-select:all">${esc(S.user.uid)}</code></p>
-  <p class="note">Seus treinos detalhados e sua dieta são só seus. Amigos veem seu nome, nível, os check-ins que você posta e, se você deixar, um resumo da atividade. Funciona sem internet e sincroniza quando voltar.</p>
-  <label style="display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600"><input type="checkbox" id="pf-soc" ${S.prof.socOff?'':'checked'} style="width:22px;height:22px">Mostrar minha atividade para amigos</label>
-  <label style="display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600"><input type="checkbox" id="pf-aw" ${S.prof.awakeOff?'':'checked'} style="width:22px;height:22px">Manter a tela acesa durante o treino</label>
-  <label style="display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600"><input type="checkbox" id="pf-prp" ${S.prof.prPostOff?'':'checked'} style="width:22px;height:22px">Postar meus recordes nos desafios</label>
-  <p class="note" style="margin-top:0">Último treino, treinos da semana, sequência, conquistas, troféus e principais recordes. <button class="lnk" data-a="fr-open" data-id="${esc(S.user.uid)}">Ver como os amigos me veem</button></p>
-  <label class="l" for="pf-name">Seu nome</label><input class="f" id="pf-name" data-p="name" value="${esc(P.name)}">
+ return`<section class="hc pf-c"><div class="pf-top"><span class="pf-av">${esc(ini)}</span><div style="min-width:0"><b class="hc-t">${esc(nm||'Atleta')}</b><p>Nível ${C.L} · ${esc(C.title)}</p></div></div>
+  <span class="hbar"><i style="width:${Math.round(pct*100)}%"></i></span><small class="pf-xp">${fmt(C.xp)} XP · faltam ${fmt(Math.max(0,C.hi-C.xp))} para o nível ${C.L+1}</small>
+  <div class="pf-st"><span><b>${fmt(C.n)}</b>treino${C.n===1?'':'s'}</span><span><b>${C.wStreak}</b>semana${C.wStreak===1?'':'s'} seguidas</span><span><b>${(P.trophies||[]).length}</b>troféu${(P.trophies||[]).length===1?'':'s'}</span></div></section>
+ <div class="qtiles">
+  <button class="qt sun" data-a="go" data-v="conq">${I.trophy}<span>Conquistas</span></button>
+  <button class="qt sky" data-a="go" data-v="corpo">${I.camera}<span>Medidas e fotos</span></button>
+  <button class="qt lil" data-a="fr-open" data-id="${esc(S.user.uid)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Como amigos me veem</span></button>
+ </div>
+ <h2>Peso corporal</h2>
+ <div class="card"><div class="pf-w"><div><small>Peso atual</small><b>${lastW?String(lastW.kg).replace('.',','):'–'}<small> kg</small></b>${dW!==null?`<span class="pf-dw ${dW>0?'up':dW<0?'dn':''}">${dW>0?'+':''}${String(dW).replace('.',',')} kg</span>`:''}</div>
+  <div class="row" style="flex:1;margin:0"><input class="f" id="bw" inputmode="decimal" placeholder="Hoje (kg)" aria-label="Seu peso hoje em kg" style="flex:1;margin:0;min-width:0"><button class="btn pri" style="margin:0" data-a="bw-add">Registrar</button></div></div>
+  ${ws.length>1?`<svg class="chart" id="wchart"></svg>`:''}
+  ${ws.slice(-5).reverse().map(w=>`<div class="it"><div class="info"><div>${String(w.kg).replace('.',',')} kg</div></div><small>${dateLbl(w.d)}</small><button class="xs" data-a="bw-rm" data-d="${w.d}" aria-label="Remover">${I.x}</button></div>`).join('')}</div>
+ <h2>Treino</h2>
+ <div class="card">
+  <label class="l" for="pf-name" style="margin-top:0">Seu nome</label><input class="f" id="pf-name" data-p="name" value="${esc(P.name)}">
   <div class="grid2">${fld('weekGoal','Meta de treinos por semana',P.weekGoal)}${fld('rest','Descanso padrão (segundos)',P.rest)}</div>
-  <div class="row" style="margin-top:12px"><label style="display:flex;gap:10px;align-items:center;flex:1;min-height:44px;font-weight:600"><input type="checkbox" id="pf-snd" ${P.restSound!==false?'checked':''} style="width:22px;height:22px">Som ao acabar o descanso</label><button class="btn sm" data-a="snd-test">Testar som</button></div>
-  <p class="note">Durante o treino a tela fica ligada para o alarme tocar. No iPhone o som toca mesmo no modo silencioso, mas aumente o volume de mídia.</p></div>
+  <div class="swl">${sw('pf-snd',P.restSound!==false,'Som ao acabar o descanso','No iPhone toca mesmo no silencioso; aumente o volume de mídia.')}
+  ${sw('pf-aw',!S.prof.awakeOff,'Manter a tela acesa no treino','Necessário para o alarme do descanso tocar.')}</div>
+  <button class="btn ghost sm" style="margin-top:10px" data-a="snd-test">Testar som</button></div>
+ <h2>Privacidade</h2>
+ <div class="card"><div class="swl">${sw('pf-soc',!S.prof.socOff,'Mostrar minha atividade para amigos','Último treino, semana, sequência, conquistas, troféus e recordes.')}
+  ${sw('pf-prp',!S.prof.prPostOff,'Postar meus recordes nos desafios','')}</div>
+  <p class="note" style="margin-bottom:0">Seus treinos detalhados e sua dieta são só seus. Amigos veem seu nome, nível, os check-ins que você posta e, se você deixar, o resumo acima.</p></div>
  <h2>Metas de dieta</h2>
  <div class="card"><div class="grid2">${fld('kcal','Calorias (kcal)',P.kcal)}${fld('water','Água (ml)',P.water)}${fld('p','Proteína (g)',P.p)}${fld('c','Carboidratos (g)',P.c)}${fld('f','Gorduras (g)',P.f)}</div>
  <button class="btn blue wide" data-a="go" data-v="calc">${I.calc}Calculadora de IMC, macros e água</button></div>
- <h2>Peso corporal</h2>
- <div class="card"><div class="row"><input class="f" id="bw" inputmode="decimal" placeholder="Seu peso hoje (kg)" style="flex:1"><button class="btn pri" data-a="bw-add">Registrar</button></div>
-  ${ws.length>1?`<svg class="chart" id="wchart"></svg>`:''}<button class="btn ghost wide" data-a="go" data-v="corpo">Medidas do corpo e fotos de progresso</button>
-  ${ws.slice(-5).reverse().map(w=>`<div class="it"><div class="info"><div>${String(w.kg).replace('.',',')} kg</div></div><small>${dateLbl(w.d)}</small><button class="xs" data-a="bw-rm" data-d="${w.d}" aria-label="Remover">${I.x}</button></div>`).join('')}</div>
  ${S.prof.guideOff?`<button class="btn ghost wide" data-a="gd-on">🚀 Mostrar o passo a passo de novo</button>`:''}
  <h2>Backup dos dados</h2>
  <div class="card"><p style="margin:0 0 10px">Copie todos os seus dados como texto para guardar ou levar para outro lugar. Para restaurar, cole abaixo e importe.</p>
@@ -2084,6 +2104,9 @@ function perfilHTML(){
  <div class="card"><p style="margin:0 0 10px">Importe seu histórico do <b>Hevy</b> ou do <b>Strong</b>. Assim a sugestão de carga, os recordes e os gráficos já funcionam com tudo o que você treinou antes.</p>
   <p class="note" style="margin-top:0">No Hevy: Perfil → engrenagem → Exportar e importar dados → Exportar treinos. No Strong: Configurações → Exportar dados. Depois escolha o arquivo .csv aqui.</p>
   <label class="btn blue wide" for="hevyf">Escolher arquivo CSV</label><input type="file" id="hevyf" accept=".csv,text/csv,text/plain" hidden></div>
+ <h2>Conta</h2>
+ <div class="card"><div class="wh"><span class="pill on"><i></i>Conectado: ${esc(S.user.email||S.user.name)}</span><button class="btn ghost sm" data-a="logout">${delArm==='logout'?'Confirmar saída':'Sair da conta'}</button></div>
+  <p class="note" style="margin-bottom:0">Versão ${APP_V} do app · ID da conta: <code style="user-select:all">${esc(S.user.uid)}</code> · Funciona sem internet e sincroniza quando voltar.</p></div>
  <h2>Excluir conta</h2>
  <div class="card"><p style="margin:0 0 10px">Apaga para sempre sua conta e tudo o que está nela: treinos, dieta, medidas, fotos, rotinas, check-ins e comentários.</p>
   <button class="btn ghost wide danger" data-a="del-open">Excluir minha conta</button></div>`;
@@ -2875,7 +2898,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=44;
+const APP_V=45;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
