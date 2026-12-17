@@ -212,6 +212,7 @@ body[data-v=home] #lvchip,body[data-v=perfil] #lvchip{display:none}
 .hxtop{text-align:center;margin-top:16px;display:flex;flex-direction:column}.hxtop small{color:var(--mute);font-weight:600}.hxtop b{font:800 68px/1 var(--hd);font-variant-numeric:tabular-nums}
 .hxcur{margin-top:12px}.hxcur .hc-pill{background:#00000022;color:inherit}.hxcur .hc-t{font-size:34px}.hxcur p{margin:0;font-weight:600}.hxseg{display:flex;align-items:baseline;gap:10px;margin-top:6px}.hxseg b{font:800 44px/1 var(--hd);font-variant-numeric:tabular-nums}.hxseg small{font-weight:700;opacity:.75}
 .hxnext{width:100%;min-height:84px;margin-top:14px;border:0;border-radius:28px;background:var(--ok);color:#fff;font:800 24px/1.1 var(--hd);display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}.hxnext svg{width:30px;height:30px}
+.barc{background:#ffd37a;color:#251a00}.barc .hc-t{font-size:26px}.barc ul{margin:4px 0 0;padding-left:18px;display:grid;gap:6px;font-size:14.5px}.barc p{margin:6px 0 0;font-size:13.5px;font-weight:600;opacity:.85}
 .hgreet{display:flex;align-items:center;gap:12px;margin-top:16px}.hgreet .info{flex:1;min-width:0;display:flex;flex-direction:column}.hgreet .info b{font-size:20px;line-height:1.2}.hgreet small{font-size:13px}
 .hav{width:48px;height:48px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;flex:none}
 .hstreak{display:flex;align-items:center;gap:5px;background:var(--sf);border-radius:999px;padding:8px 12px;font-weight:700;font-size:14px;flex:none}.hstreak svg{width:16px;height:16px;color:var(--ac)}
@@ -464,7 +465,7 @@ const TPL=[
  {id:'tpl-hx3',name:'Hyrox · Corrida compromissada',ex:['esteira-corrida','wall-ball','esteira-corrida','afundo-saco','esteira-corrida','burpee-salto','esteira-corrida','farmer-walk']}
 ];
 // alimentos por 100 g: [id, nome, kcal, prot, carb, gord] — valores aproximados (TACO e rótulos comuns)
-const FOODS=[['arroz','Arroz branco cozido',128,2.5,28.1,.2],['arroz-int','Arroz integral cozido',124,2.6,25.8,1],['feijao','Feijão carioca cozido',76,4.8,13.6,.5],['frango','Peito de frango grelhado',159,32,0,2.5],['patinho','Patinho grelhado',219,35.9,0,7.3],['alcatra','Alcatra grelhada',241,31.9,0,11.6],['carne-moida','Carne moída refogada',212,26.7,0,11],['tilapia','Tilápia grelhada',128,26,0,2.7],['salmao','Salmão grelhado',243,26,0,14.9],['atum','Atum em lata (água)',116,26,0,1],['ovo','Ovo cozido (1 un ≈ 50 g)',146,13.3,.6,9.5],['clara','Clara de ovo',48,10.9,0,.1],['pao-frances','Pão francês (1 un ≈ 50 g)',300,8,58.6,3.1],['pao-integral','Pão de forma integral',253,9.4,49.9,3.7],['tapioca','Tapioca (goma)',240,0,60,0],['cuscuz','Cuscuz de milho cozido',113,2.2,25.3,.7],['aveia','Aveia em flocos',394,13.9,66.6,8.5],['granola','Granola',420,9,68,13],['macarrao','Macarrão cozido',158,5.8,30.9,.9],['batata-doce','Batata-doce cozida',77,.6,18.4,.1],['batata','Batata inglesa cozida',52,1.2,11.9,0],['mandioca','Mandioca cozida',125,.6,30.1,.3],['banana','Banana prata',98,1.3,26,.1],['maca','Maçã',56,.3,15.2,0],['mamao','Mamão',40,.5,10.4,.1],['morango','Morango',30,.9,6.8,.3],['abacate','Abacate',96,1.2,6,8.4],['brocolis','Brócolis cozido',25,2.1,4.4,.5],['alface','Alface',11,1.3,1.7,.2],['tomate','Tomate',15,1.1,3.1,.2],['leite','Leite integral (100 ml)',61,3.2,4.7,3.3],['leite-desn','Leite desnatado (100 ml)',35,3.4,4.9,.1],['iogurte','Iogurte natural',51,4.1,1.9,3],['whey','Whey protein (1 dose ≈ 30 g)',400,80,8,6],['mussarela','Queijo muçarela',330,22.6,3,25.2],['requeijao','Requeijão',257,9.6,2.4,23.4],['pasta-amendoim','Pasta de amendoim',588,25,20,50],['castanha','Castanha-do-pará',643,14.5,15.1,63.5],['azeite','Azeite (1 colher ≈ 8 g)',884,0,0,100],['tofu','Tofu firme',144,17.3,2.8,8.7],['grao-de-bico','Grão-de-bico cozido',164,8.9,27.4,2.6],['lentilha','Lentilha cozida',93,6.3,16.3,.5],['chocolate','Chocolate ao leite',540,7.2,59.6,30.3]].map(([id,n,k,p,c,f])=>({id,n,k,p,c,f}));
+const FOODS=[['arroz','Arroz branco cozido',128,2.5,28.1,.2],['arroz-int','Arroz integral cozido',124,2.6,25.8,1],['feijao','Feijão carioca cozido',76,4.8,13.6,.5],['frango','Peito de frango grelhado',159,32,0,2.5],['patinho','Patinho grelhado',219,35.9,0,7.3],['alcatra','Alcatra grelhada',241,31.9,0,11.6],['carne-moida','Carne moída refogada',212,26.7,0,11],['tilapia','Tilápia grelhada',128,26,0,2.7],['salmao','Salmão grelhado',243,26,0,14.9],['atum','Atum em lata (água)',116,26,0,1],['ovo','Ovo cozido (1 un ≈ 50 g)',146,13.3,.6,9.5],['clara','Clara de ovo',48,10.9,0,.1],['pao-frances','Pão francês (1 un ≈ 50 g)',300,8,58.6,3.1],['pao-integral','Pão de forma integral',253,9.4,49.9,3.7],['tapioca','Tapioca (goma)',240,0,60,0],['cuscuz','Cuscuz de milho cozido',113,2.2,25.3,.7],['aveia','Aveia em flocos',394,13.9,66.6,8.5],['granola','Granola',420,9,68,13],['macarrao','Macarrão cozido',158,5.8,30.9,.9],['batata-doce','Batata-doce cozida',77,.6,18.4,.1],['batata','Batata inglesa cozida',52,1.2,11.9,0],['mandioca','Mandioca cozida',125,.6,30.1,.3],['banana','Banana prata',98,1.3,26,.1],['maca','Maçã',56,.3,15.2,0],['mamao','Mamão',40,.5,10.4,.1],['morango','Morango',30,.9,6.8,.3],['abacate','Abacate',96,1.2,6,8.4],['brocolis','Brócolis cozido',25,2.1,4.4,.5],['alface','Alface',11,1.3,1.7,.2],['tomate','Tomate',15,1.1,3.1,.2],['leite','Leite integral (100 ml)',61,3.2,4.7,3.3],['leite-desn','Leite desnatado (100 ml)',35,3.4,4.9,.1],['iogurte','Iogurte natural',51,4.1,1.9,3],['whey','Whey protein (1 dose ≈ 30 g)',400,80,8,6],['mussarela','Queijo muçarela',330,22.6,3,25.2],['requeijao','Requeijão',257,9.6,2.4,23.4],['pasta-amendoim','Pasta de amendoim',588,25,20,50],['castanha','Castanha-do-pará',643,14.5,15.1,63.5],['azeite','Azeite (1 colher ≈ 8 g)',884,0,0,100],['tofu','Tofu firme',144,17.3,2.8,8.7],['grao-de-bico','Grão-de-bico cozido',164,8.9,27.4,2.6],['lentilha','Lentilha cozida',93,6.3,16.3,.5],['cottage','Queijo cottage',98,11.1,3.4,4.3],['abobrinha','Abobrinha cozida',15,1.1,3,.2],['cenoura','Cenoura cozida',30,.8,6.7,.2],['chocolate','Chocolate ao leite',540,7.2,59.6,30.3]].map(([id,n,k,p,c,f])=>({id,n,k,p,c,f}));
 const MEALS=[{id:'cafe',n:'Café da manhã'},{id:'almoco',n:'Almoço'},{id:'lanche',n:'Lanches'},{id:'jantar',n:'Jantar'},{id:'ceia',n:'Ceia'}];
 const TITLES=[[1,'Iniciante'],[3,'Frango determinado'],[6,'Rato de academia'],[10,'Marombeiro'],[15,'Fera do ferro'],[22,'Monstro'],[30,'Lenda']];
 const need=L=>75*L*(L-1);
@@ -509,6 +510,8 @@ const exById=id=>allEx().find(e=>e.id===id)||{id,n:id,m:''};
 const isCardio=id=>exById(id).m==='Cardio';
 const TIMED=new Set(['tren-empurrar','tren-puxar','burpee-salto','afundo-saco','farmer-walk','prancha','prancha-lateral','hollow','cadeira-isometrica','suspensao-barra','isometria-panturrilha']);
 const isTimed=id=>TIMED.has(id)||!!exById(id).tm;
+// sem 1RM, recorde nem sugestão de carga (a carga é fixa, como a bola do wall ball)
+const NOE1=new Set(['wall-ball']),noE1=id=>isTimed(id)||NOE1.has(id);
 const secTxt=v=>{v=Math.round(num(v));return v>=60?Math.floor(v/60)+':'+pad(v%60)+' min':v+' s'};
 const isWork=s=>s.done&&s.t!=='w'&&s.t!=='p';
 const setTxt=(id,s)=>isTimed(id)?`${s.t&&s.t!=='n'?s.t.toUpperCase()+' ':''}${num(s.kg)?num(s.kg)+' kg · ':''}${secTxt(s.r)}`:isCardio(id)?`${fmt(num(s.min))} min${num(s.km)?' · '+String(num(s.km)).replace('.',',')+' km':''}`:`${s.t&&s.t!=='n'?s.t.toUpperCase()+' ':''}${num(s.kg)}×${num(s.r)}`;
@@ -522,7 +525,7 @@ const wList=()=>Object.entries(S.w).map(([id,w])=>({...w,id})).sort((a,b)=>a.sta
 function dayTot(d){let k=0,p=0,c=0,f=0;for(const m of MEALS)for(const it of (d&&d.meals&&d.meals[m.id])||[]){const q=it.g/100;k+=it.k*q;p+=it.p*q;c+=it.c*q;f+=it.f*q}return{k,p,c,f,water:(d&&d.water)||0}}
 function flags(k){const t=dayTot(S.d[k]);const P=S.prof;const lg=t.k>0;return{logged:lg||t.water>0,prot:lg&&t.p>=P.p*.95,kcal:lg&&Math.abs(t.k-P.kcal)<=P.kcal*.1,water:t.water>=P.water,t}}
 function wVol(w){let v=0;for(const e of w.ex){if(isTimed(e.id))continue;for(const s of e.sets)if(isWork(s))v+=num(s.kg)*num(s.r)}return v}
-function bestsBefore(ts){const b={};for(const w of wList()){if(w.start>=ts)continue;for(const e of w.ex){if(isTimed(e.id))continue;for(const s of e.sets){if(!isWork(s))continue;const v=e1(num(s.kg),num(s.r));const o=b[e.id]||(b[e.id]={e1:0,kg:0});if(v>o.e1)o.e1=v;if(num(s.kg)>o.kg)o.kg=num(s.kg)}}}return b}
+function bestsBefore(ts){const b={};for(const w of wList()){if(w.start>=ts)continue;for(const e of w.ex){if(noE1(e.id))continue;for(const s of e.sets){if(!isWork(s))continue;const v=e1(num(s.kg),num(s.r));const o=b[e.id]||(b[e.id]={e1:0,kg:0});if(v>o.e1)o.e1=v;if(num(s.kg)>o.kg)o.kg=num(s.kg)}}}return b}
 function lastSets(exId,before=Infinity){const ws=wList();for(let i=ws.length-1;i>=0;i--){if(ws[i].start>=before)continue;const e=ws[i].ex.find(x=>x.id===exId);if(e&&e.sets.some(s=>s.done))return e.sets.filter(s=>s.done)}return null}
 function levelOf(xp){let L=1;while(need(L+1)<=xp)L++;return L}
 const titleOf=L=>TITLES.filter(t=>t[0]<=L).pop()[1];
@@ -773,7 +776,7 @@ function exSessions(id){const out=[];for(const w of wList()){const e=w.ex.find(x
  let e1m=0,top=ss[0],kgm=0,vol=0;for(const x of ss){const v=e1(x.kg,x.r);if(v>e1m){e1m=v;top=x}kgm=Math.max(kgm,x.kg);vol+=x.kg*x.r}out.push({ts:w.start,e1:e1m,top,kg:kgm,vol,sets:ss})}return out}
 const PM=[['e1','1RM estimado','kg'],['kg','Maior carga','kg'],['vol','Volume','kg']];
 function progHTML(){
- const ids=[...new Set(wList().flatMap(w=>w.ex.filter(e=>!isCardio(e.id)&&!isTimed(e.id)&&e.sets.some(isWork)).map(e=>e.id)))];
+ const ids=[...new Set(wList().flatMap(w=>w.ex.filter(e=>!isCardio(e.id)&&!noE1(e.id)&&e.sets.some(isWork)).map(e=>e.id)))];
  if(!ids.length)return`<div class="card empty" style="margin-top:16px">Finalize um treino para ver gráficos de evolução e seus recordes.</div>`;
  if(!ids.includes(S.prog))S.prog=ids[0];
  const b=bestsBefore(Infinity),ses=exSessions(S.prog),pm=S.pm||'e1',kgTx=v=>nTxt(Math.round(v*2)/2);
@@ -835,7 +838,7 @@ function repRange(e,pw){const m=/(\d+)\D+(\d+)\s*reps/.exec(e.rep||'');if(m)retu
 function kgStep(id,kg){return /halter/i.test(exById(id).n)?2:kg<20?1:2.5}
 const kgRound=(x,st)=>Math.max(st,Math.round(x/st)*st);
 function suggest(e,prev){
- if(isCardio(e.id)||isTimed(e.id))return null;const pw=(prev||[]).filter(x=>isWork(x)&&num(x.r)>0);if(!pw.length)return null;
+ if(isCardio(e.id)||noE1(e.id))return null;const pw=(prev||[]).filter(x=>isWork(x)&&num(x.r)>0);if(!pw.length)return null;
  const [lo,hi]=repRange(e,pw),K=Math.max(...pw.map(x=>num(x.kg))),top=pw.filter(x=>num(x.kg)===K),rs=top.map(x=>num(x.r)),minR=Math.min(...rs),maxR=Math.max(...rs);
  if(!K)return{kg:0,r:maxR+1,lo,hi,up:false,why:`sem carga: tente ${maxR+1} repetições`};
  const st=kgStep(e.id,K);
@@ -1046,7 +1049,7 @@ function finishWorkout(){
  S.lastPlan=rtChanged?{rid:rt.id,ex:plan}:null;
  const ex=a.ex.map(e=>({id:e.id,sets:e.sets.filter(s=>s.done).map(s=>{const o=isCardio(e.id)?{km:num(s.km),min:num(s.min),done:true}:{kg:num(s.kg),r:num(s.r),done:true};if(s.t&&s.t!=='n')o.t=s.t;return o})})).filter(e=>e.sets.length);
  const cmin=Math.round(ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+num(s.min),0),0));
- for(const e of ex){const b=B[e.id];if(!b||isTimed(e.id))continue;let m=0,bs=null;for(const s of e.sets)if(isWork(s)){const x=e1(s.kg,s.r);if(x>m){m=x;bs=s}}if(m>b.e1+.01)prList.push({n:exById(e.id).n,v:m,kg:bs.kg,r:bs.r,old:b.e1})}
+ for(const e of ex){const b=B[e.id];if(!b||noE1(e.id))continue;let m=0,bs=null;for(const s of e.sets)if(isWork(s)){const x=e1(s.kg,s.r);if(x>m){m=x;bs=s}}if(m>b.e1+.01)prList.push({n:exById(e.id).n,v:m,kg:bs.kg,r:bs.r,old:b.e1})}
  const before=compute();
  const xp=100+Math.min(150,Math.round(v/100))+25*prList.length;
  const id='w-'+a.start;
@@ -1178,7 +1181,8 @@ function dietaHTML(){
   <b class="hc-n">${L2(t.water)} <small>/ ${L2(P.water)} L</small></b><span class="hbar"><i style="width:${Math.min(100,t.water/P.water*100)}%"></i></span>
   <div class="water" style="margin-top:6px"><button class="wund" data-a="water-undo" aria-label="Desfazer${wl.length?' '+wl[wl.length-1]+' ml':''}" ${t.water?'':'disabled'}>↶</button><button class="hc-go" style="flex:1;justify-content:center;margin:0" data-a="water" data-d="${cup}">${I.drop}+ ${mlTx(cup)}</button></div>
   <div class="wchips">${wq.map(x=>`<button data-a="water" data-d="${x}">+${mlTx(x)}</button>`).join('')}<button data-a="water-more">Outra…</button></div>
-  <small style="color:inherit;opacity:.8">Seu copo: ${mlTx(cup)} · <button class="lnk" style="color:inherit" data-a="water-cup">mudar</button></small></div>
+  <small style="color:inherit;opacity:.8">Seu copo: ${mlTx(cup)} · <button class="lnk" style="color:inherit" data-a="water-cup">mudar</button></small>
+  ${P.plan&&P.plan.bar?`<small style="color:inherit;font-weight:700">Lembrete: nada de líquido 30 min antes e 30 min depois das refeições.</small>`:''}</div>
  <div class="card xpd"><div class="wh"><h3>XP do dia</h3><b class="xpn">${xp}<small> / 80</small></b></div>
   <div class="xpks">${ck(f.logged,'Registrou')}${ck(f.prot,'Proteína')}${ck(f.kcal,'Calorias ±10%')}${ck(f.water,'Água')}</div></div>
  <div class="hsec"><h2>Refeições</h2><small>${fmt(t.k)} kcal</small></div>
@@ -1338,6 +1342,20 @@ const PT={
  jantar:{fixed:[['brocolis',80],['tomate',50]],roles:{p:['frango','tilapia','patinho','ovo','atum','salmao','carne-moida','tofu','grao-de-bico'],c:['batata-doce','arroz','mandioca','batata','macarrao','cuscuz'],f:['azeite']}},
  ceia:{roles:{p:['iogurte','ovo','whey','tofu'],f:['castanha','pasta-amendoim']}}
 };
+const PTB={
+ cafe:{roles:{p:['ovo','iogurte','cottage','whey','tofu'],fr:['mamao','morango','banana'],c:['aveia']}},
+ almoco:{fixed:[['abobrinha',40],['cenoura',30]],roles:{p:['frango','tilapia','carne-moida','atum','ovo','patinho','tofu','lentilha'],c:['batata-doce','mandioca','feijao'],f:['azeite']}},
+ lanche:{roles:{p:['iogurte','whey','cottage','ovo','tofu'],fr:['morango','mamao','maca'],c:['aveia'],f:['castanha','pasta-amendoim']}},
+ jantar:{fixed:[['brocolis',30],['abobrinha',30]],roles:{p:['tilapia','frango','ovo','atum','carne-moida','tofu','lentilha'],c:['batata-doce','mandioca','cenoura'],f:['azeite']}},
+ ceia:{roles:{p:['iogurte','cottage','whey','ovo','tofu']}}
+};
+const SHB={cafe:.2,almoco:.27,lanche:.16,jantar:.25,ceia:.12};
+const MAXB={frango:120,tilapia:120,'carne-moida':100,atum:100,patinho:100,ovo:100,tofu:150,lentilha:100,iogurte:170,cottage:100,whey:30,'batata-doce':100,mandioca:70,feijao:80,cenoura:60,aveia:30,azeite:8,castanha:12,'pasta-amendoim':15};
+const RMAXB={p:120,c:100,f:8};
+const BAR_K=[800,1000,1200,1500],BAR_P=[60,70,80,90];
+function planT(c){return c.bar?{pt:PTB,sh:SHB,mx:MAXB,rm:RMAXB,frg:80}:{pt:PT,sh:SHARES[c.meals],mx:MAXG,rm:RMAX,frg:100}}
+// metas do cardápio: as da Dieta, ou as da bariátrica (calorias e proteína escolhidas, 30% de gordura, o resto em carboidrato)
+function planGoals(c){if(!c.bar){const P=S.prof;return{kcal:P.kcal,p:P.p,c:P.c,f:P.f}}const k=c.bk||1200,p=c.bp||70,f=Math.round(k*.3/9);return{kcal:k,p,f,c:Math.max(0,Math.round((k-p*4-f*9)/4))}}
 const SHARES={3:{cafe:.3,almoco:.4,jantar:.3},4:{cafe:.25,almoco:.35,lanche:.15,jantar:.25},5:{cafe:.2,almoco:.3,lanche:.15,jantar:.25,ceia:.1}};
 const UNIT={ovo:50,'pao-frances':50,'pao-integral':25,whey:15,tapioca:10};
 // medidas caseiras aproximadas: [gramas de 1 medida, singular, plural]
@@ -1351,7 +1369,7 @@ const MED={arroz:[45,'colher de servir','colheres de servir'],'arroz-int':[45,'c
  brocolis:[20,'ramo','ramos'],alface:[10,'folha','folhas'],tomate:[100,'tomate médio','tomates médios'],leite:[200,'copo (200 ml)','copos (200 ml)'],'leite-desn':[200,'copo (200 ml)','copos (200 ml)'],
  iogurte:[170,'pote','potes'],whey:[30,'dose','doses'],mussarela:[15,'fatia','fatias'],requeijao:[15,'colher de sopa','colheres de sopa'],'pasta-amendoim':[15,'colher de sopa','colheres de sopa'],
  castanha:[4,'castanha','castanhas'],azeite:[8,'colher de sopa','colheres de sopa'],tofu:[50,'fatia grossa','fatias grossas'],'grao-de-bico':[45,'colher de servir','colheres de servir'],
- lentilha:[85,'concha média','conchas médias'],chocolate:[25,'barrinha','barrinhas']};
+ lentilha:[85,'concha média','conchas médias'],cottage:[30,'colher de sopa','colheres de sopa'],abobrinha:[30,'colher de sopa','colheres de sopa'],cenoura:[25,'colher de sopa','colheres de sopa'],chocolate:[25,'barrinha','barrinhas']};
 // arredonda para meia medida: "2 ½ colheres de servir"
 function medTxt(id,g){const m=MED[id];if(!m||!(g>0))return'';let r=Math.round(g/m[0]*2)/2;if(r<.5)r=.5;const w=Math.floor(r),h=r%1?'½':'';return`${w?w+(h?' ':''):''}${h} ${r>1?m[2]:m[1]}`}
 const medByName=(n,g)=>{const f=FOODS.find(x=>x.n===n);return f?medTxt(f.id,g):''};
@@ -1359,7 +1377,7 @@ const MAXG={ovo:250,whey:60,azeite:15,arroz:500,'arroz-int':500,abacate:150,muss
 const RMAX={p:300,c:500,f:30};
 function planCfg(){const c=Object.assign({meals:4,rs:[],picks:{}},clone(S.prof.plan||{}));if(!SHARES[c.meals])c.meals=4;return c}
 function savePlan(c){S.prof.plan=c;saveProf();render()}
-function planOpts(meal,role,c){const ban=new Set(RESTR.filter(r=>c.rs.includes(r[0])).flatMap(r=>r[2]));return PT[meal].roles[role].filter(id=>!ban.has(id))}
+function planOpts(meal,role,c){const ban=new Set(RESTR.filter(r=>c.rs.includes(r[0])).flatMap(r=>r[2]));return planT(c).pt[meal].roles[role].filter(id=>!ban.has(id))}
 function planPick(meal,role,c){const o=planOpts(meal,role,c);if(!o.length)return null;const k=(c.picks[meal]||{})[role];return o.includes(k)?k:o[0]}
 function gauss(M,b){const n=b.length,A=M.map((r,i)=>[...r,b[i]]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;if(Math.abs(A[p][c])<1e-12)return null;[A[c],A[p]]=[A[p],A[c]];for(let r=0;r<n;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let k=c;k<=n;k++)A[r][k]-=f*A[c][k]}}return A.map((r,i)=>r[n]/r[i])}
 // gramas de cada alimento que chegam mais perto da meta de proteína, carboidrato e gordura (em kcal), sem valores negativos
@@ -1376,7 +1394,7 @@ function solveMeal(T,fs){
 }
 // Monta o dia; repete algumas vezes ajustando as metas das refeições quando um alimento bate no limite de quantidade.
 function buildPlan(c){
- const P=S.prof,goal=[P.p,P.c,P.f];let F=[1,1,1],out=[];
+ const P=planGoals(c),goal=[P.p,P.c,P.f];let F=[1,1,1],out=[];
  for(let it=0;it<5;it++){
   out=buildOnce(c,F);
   const tot=[0,0,0];for(const m of out)for(const x of m.items){const f=FD(x.id),q=x.g/100;tot[0]+=f.p*q;tot[1]+=f.c*q;tot[2]+=f.f*q}
@@ -1386,33 +1404,47 @@ function buildPlan(c){
  return out;
 }
 function buildOnce(c,F){
- const P=S.prof,sh=SHARES[c.meals],out=[];
+ const P=planGoals(c),T0=planT(c),sh=T0.sh,out=[];
  for(const meal of Object.keys(sh)){
-  const t=PT[meal],s=sh[meal],items=[];
+  const t=T0.pt[meal],s=sh[meal],items=[];
   for(const [id,g] of t.fixed||[])items.push({id,g});
-  if(t.roles.fr){const id=planPick(meal,'fr',c);if(id)items.push({id,g:100,role:'fr'})}
+  if(t.roles.fr){const id=planPick(meal,'fr',c);if(id)items.push({id,g:T0.frg,role:'fr'})}
   const T=[P.p*4*s*F[0],P.c*4*s*F[1],P.f*9*s*F[2]];
   for(const it of items){const f=FD(it.id),q=it.g/100;T[0]-=f.p*4*q;T[1]-=f.c*4*q;T[2]-=f.f*9*q}
   for(let i=0;i<3;i++)T[i]=Math.max(0,T[i]);
   const roles=['p','c','f'].filter(r=>t.roles[r]).map(r=>({r,id:planPick(meal,r,c)})).filter(x=>x.id);
   const gs=solveMeal(T,roles.map(x=>FD(x.id)));
-  roles.forEach((x,i)=>{const u=UNIT[x.id]||5,g=Math.min(MAXG[x.id]||RMAX[x.r],Math.round(gs[i]/u)*u);if(g>=5)items.push({id:x.id,g,role:x.r})});
+  roles.forEach((x,i)=>{const u=UNIT[x.id]||5,g=Math.min(T0.mx[x.id]||T0.rm[x.r],Math.round(gs[i]/u)*u);if(g>=5)items.push({id:x.id,g,role:x.r})});
   out.push({meal,items});
  }
  return out;
 }
 const itMac=it=>{const f=FD(it.id),q=it.g/100;return{n:f.n.replace(/\s*\(1 [^)]*\)/,''),k:f.k*q,p:f.p*q,c:f.c*q,f:f.f*q}};
 function planHTML(){
- const c=planCfg(),plan=buildPlan(c),P=S.prof,T={k:0,p:0,c:0,f:0};
+ const c=planCfg(),plan=buildPlan(c),P=planGoals(c),T={k:0,p:0,c:0,f:0},Pr=S.prof;
  for(const m of plan)for(const it of m.items){const x=itMac(it);T.k+=x.k;T.p+=x.p;T.c+=x.c;T.f+=x.f}
  const box=(n,v,g,u,col)=>`<div><b style="color:${col}">${fmt(v)}${u}</b><small>${n} · meta ${fmt(g)}${u}</small></div>`;
  return`<button class="btn ghost sm" style="margin-top:14px" data-a="go" data-v="dieta">${I.left}Dieta</button>
  <h2>Cardápio sugerido</h2>
  <div class="card"><div class="res" style="grid-template-columns:repeat(2,minmax(0,1fr))">${box('Calorias',T.k,P.kcal,' kcal','var(--ink)')}${box('Proteína',T.p,P.p,' g','var(--ac)')}${box('Carboidratos',T.c,P.c,' g','var(--blue)')}${box('Gorduras',T.f,P.f,' g','#c88a00')}</div>
-  ${T.k<P.kcal*.93?`<p class="note" style="color:var(--ac);font-weight:600">Faltaram ${fmt(P.kcal-T.k)} kcal porque algumas porções chegaram ao limite. Tente outra quantidade de refeições ou aumente as porções no diário.</p>`:''}
-  <p class="note">Montado para as metas da sua Dieta. Para mudar as metas, use a <button class="btn ghost sm" data-a="go" data-v="calc" style="min-height:32px;padding:2px 10px">Calculadora</button></p></div>
- <div class="card"><b>Refeições por dia</b><div class="chips">${[3,4,5].map(n=>`<button class="chip" data-a="pl-meals" data-v="${n}" aria-pressed="${c.meals===n}">${n} refeições</button>`).join('')}</div>
+  ${c.bar?(T.k<P.kcal*.9?`<p class="note">As porções foram limitadas ao que costuma caber no estômago depois da bariátrica, por isso as calorias ficaram um pouco abaixo. A prioridade é bater a proteína.</p>`:'')
+   +(Pr.kcal!==P.kcal||Pr.p!==P.p?`<button class="btn ghost wide" data-a="pl-bgoal">Usar ${fmt(P.kcal)} kcal e ${P.p} g de proteína como metas da minha Dieta</button>`:`<p class="note">Estas já são as metas da sua Dieta.</p>`)
+  :`${T.k<P.kcal*.93?`<p class="note" style="color:var(--ac);font-weight:600">Faltaram ${fmt(P.kcal-T.k)} kcal porque algumas porções chegaram ao limite. Tente outra quantidade de refeições ou aumente as porções no diário.</p>`:''}
+  <p class="note">Montado para as metas da sua Dieta. Para mudar as metas, use a <button class="btn ghost sm" data-a="go" data-v="calc" style="min-height:32px;padding:2px 10px">Calculadora</button></p>`}</div>
+ <div class="card"><b>Tipo de cardápio</b><div class="chips"><button class="chip" data-a="pl-bar" data-v="0" aria-pressed="${!c.bar}">Padrão</button><button class="chip" data-a="pl-bar" data-v="1" aria-pressed="${!!c.bar}">Pós-bariátrica</button></div>
+  ${c.bar?`<b>Calorias por dia</b><div class="chips">${BAR_K.map(n=>`<button class="chip" data-a="pl-bk" data-v="${n}" aria-pressed="${P.kcal===n}">${fmt(n)} kcal</button>`).join('')}</div>
+  <b>Proteína por dia</b><div class="chips">${BAR_P.map(n=>`<button class="chip" data-a="pl-bp" data-v="${n}" aria-pressed="${P.p===n}">${n} g</button>`).join('')}</div>
+  <p class="note" style="margin-top:4px">Use os valores que a nutricionista da equipe passou. Sem orientação, o comum depois do primeiro ano é algo perto de 1.000 a 1.200 kcal e pelo menos 60 g de proteína.</p>`
+  :`<b>Refeições por dia</b><div class="chips">${[3,4,5].map(n=>`<button class="chip" data-a="pl-meals" data-v="${n}" aria-pressed="${c.meals===n}">${n} refeições</button>`).join('')}</div>`}
   <b>Restrições</b><div class="chips">${RESTR.map(r=>`<button class="chip" data-a="pl-rs" data-v="${r[0]}" aria-pressed="${c.rs.includes(r[0])}">${r[1]}</button>`).join('')}</div></div>
+ ${c.bar?`<div class="hc barc"><b class="hc-t">Cuidados depois da bariátrica</b><ul>
+  <li><b>Proteína primeiro:</b> comece cada refeição pela carne, ovo ou laticínio.</li>
+  <li><b>Coma devagar:</b> mastigue bem, leve de 20 a 30 minutos e pare no primeiro sinal de saciedade.</li>
+  <li><b>Não beba junto com a comida:</b> pare de beber 30 minutos antes e só volte 30 minutos depois.</li>
+  <li><b>Água em goles</b> ao longo do dia, de 1,5 a 2 litros.</li>
+  <li><b>Evite</b> açúcar e doces (podem causar dumping), frituras, refrigerante e álcool.</li>
+  <li><b>Vitaminas e suplementos</b> todos os dias, como a equipe receitou.</li></ul>
+  <p>Este cardápio é para a fase de comida sólida. Nas primeiras semanas depois da cirurgia (líquida, pastosa e branda), siga o protocolo da sua equipe.</p></div>`:''}
  ${plan.map(m=>{const mk=m.items.reduce((a,it)=>a+itMac(it).k,0);return`<div class="card"><div class="meal"><h3>${MEALS.find(x=>x.id===m.meal).n}</h3><small>${fmt(mk)} kcal</small></div>
   ${m.items.map(it=>{const x=itMac(it);return`<div class="it"><div class="info"><div>${esc(x.n)}</div>${medTxt(it.id,it.g)?`<div class="med">${medTxt(it.id,it.g)}</div>`:''}<small>${fmt(it.g)} g · P ${fmt(x.p)} · C ${fmt(x.c)} · G ${fmt(x.f)}</small></div><span class="k">${fmt(x.k)} kcal</span>${it.role&&planOpts(m.meal,it.role,c).length>1?`<button class="xs" data-a="pl-swap" data-m="${m.meal}" data-r="${it.role}" aria-label="Trocar ${esc(x.n)}" title="Trocar">${I.swap}</button>`:'<span style="width:44px"></span>'}</div>`}).join('')}</div>`}).join('')}
  <div class="row" style="margin-top:12px"><button class="btn ghost" data-a="sh-from-plan">Lista de compras</button><button class="btn" data-a="pl-shuffle">${I.swap}Sortear outro</button><button class="btn pri" data-a="pl-use">${delArm==='pl-use'?'Toque de novo para substituir':'Usar no diário de hoje'}</button></div>
@@ -1421,9 +1453,13 @@ function planHTML(){
 }
 const planActions={
  'pl-meals':b=>{const c=planCfg();c.meals=+b.dataset.v;delArm=null;savePlan(c)},
+ 'pl-bar':b=>{const c=planCfg();c.bar=b.dataset.v==='1';c.picks={};delArm=null;savePlan(c)},
+ 'pl-bk':b=>{const c=planCfg();c.bk=+b.dataset.v;delArm=null;savePlan(c)},
+ 'pl-bp':b=>{const c=planCfg();c.bp=+b.dataset.v;delArm=null;savePlan(c)},
+ 'pl-bgoal':()=>{const G=planGoals(planCfg());Object.assign(S.prof,{kcal:G.kcal,p:G.p,c:G.c,f:G.f});saveProf();render();toast('Metas da Dieta atualizadas.')},
  'pl-rs':b=>{const c=planCfg(),v=b.dataset.v,i=c.rs.indexOf(v);if(i>=0)c.rs.splice(i,1);else c.rs.push(v);savePlan(c)},
  'pl-swap':b=>{const c=planCfg(),m=b.dataset.m,r=b.dataset.r,o=planOpts(m,r,c),cur=planPick(m,r,c);c.picks[m]=c.picks[m]||{};c.picks[m][r]=o[(o.indexOf(cur)+1)%o.length];savePlan(c)},
- 'pl-shuffle':()=>{const c=planCfg();for(const m in PT){c.picks[m]={};for(const r in PT[m].roles){const o=planOpts(m,r,c);if(o.length)c.picks[m][r]=o[Math.floor(Math.random()*o.length)]}}delArm=null;savePlan(c)},
+ 'pl-shuffle':()=>{const c=planCfg(),PTX=planT(c).pt;for(const m in PTX){c.picks[m]={};for(const r in PTX[m].roles){const o=planOpts(m,r,c);if(o.length)c.picks[m][r]=o[Math.floor(Math.random()*o.length)]}}delArm=null;savePlan(c)},
  'pl-use':()=>{const c=planCfg(),plan=buildPlan(c),k=dkey(),d=S.d[k]||(S.d[k]={meals:{},water:0});d.meals=d.meals||{};
   const busy=plan.some(m=>(d.meals[m.meal]||[]).length);if(busy&&delArm!=='pl-use'){delArm='pl-use';render();return}delArm=null;
   for(const m of plan)d.meals[m.meal]=m.items.map(it=>{const f=FD(it.id);return{n:f.n,g:it.g,k:f.k,p:f.p,c:f.c,f:f.f}});
@@ -1764,7 +1800,7 @@ function monthStats(y,m){
   for(const e of w.ex){if(isCardio(e.id))continue;const k=e.sets.filter(isWork).length;if(!k)continue;o.sets+=k;const mu=exById(e.id).m;o.mus[mu]=(o.mus[mu]||0)+k;o.exN[e.id]=(o.exN[e.id]||0)+1}}
  o.topMus=Object.entries(o.mus).sort((x,y)=>y[1]-x[1])[0]||null;o.topEx=Object.entries(o.exN).sort((x,y)=>y[1]-x[1])[0]||null;
  // recordes: melhor 1RM do mês contra o melhor de antes do mês
- const before=bestsBefore(A),best={};for(const w of ws)for(const e of w.ex)for(const x of e.sets){if(!isWork(x)||isTimed(e.id))continue;const v=e1(num(x.kg),num(x.r));if(v>(best[e.id]||0))best[e.id]=v}
+ const before=bestsBefore(A),best={};for(const w of ws)for(const e of w.ex)for(const x of e.sets){if(!isWork(x)||noE1(e.id))continue;const v=e1(num(x.kg),num(x.r));if(v>(best[e.id]||0))best[e.id]=v}
  o.recs=Object.entries(best).filter(([id,v])=>!before[id]||v>before[id].e1+.01).map(([id,v])=>({id,v,d:before[id]?v-before[id].e1:null})).sort((x,y)=>(y.d??0)-(x.d??0)||y.v-x.v);
  // semanas (seg a dom) que começam no mês e bateram a meta
  o.wk=0;o.wkT=0;for(let d=wkStart(a);d<b;d=addD(d,7)){if(d<a||addD(d,6)>=new Date())continue;o.wkT++;const n=all.filter(w=>w.start>=+d&&w.start<+addD(d,7)).length;if(n>=num(P.weekGoal))o.wk++}
@@ -3009,7 +3045,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=47;
+const APP_V=48;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
