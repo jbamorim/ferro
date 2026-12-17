@@ -157,7 +157,8 @@ body.kb nav.bot{display:none!important}body.kb #rest{bottom:calc(8px + env(safe-
 .set.done .chk{background:var(--ok);color:#fff}
 #rest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(68px + env(safe-area-inset-bottom));z-index:40;width:min(688px,calc(100% - 24px));background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px #0005}
 #rest[hidden]{display:none}
-#rest.ring{background:var(--ac);color:#fff}
+#rest.ring{background:var(--ac);color:#fff}#rest.go{background:var(--ok);color:#fff}
+.msug{border:1px solid var(--ac)}.awtip{border:1px solid var(--blue)}
 #rest b{font:800 30px/1 var(--hd);min-width:64px}
 #rest .bar{flex:1;background:#8884}
 #rest button{border:0;background:#8883;color:inherit;border-radius:10px;min-height:44px;min-width:48px;font-weight:700}
@@ -525,7 +526,8 @@ function render(){
  if(out){m.innerHTML=authReady||!FB_CONFIG||!FB_CONFIG.apiKey?loginHTML():'<p class="empty">Carregando…</p>';return}
  const C=compute();drawHead(C);drawNav();if(S.lastNotice===undefined){const n=LS.get('ferro.notice');S.lastNotice=noticeOk(n)?n:null}drawBell();
  document.body.classList.toggle('qb',S.view==='live'&&!!S.active);
- if(S.view==='live'&&S.active){m.innerHTML=liveHTML();tick();}
+ if(S.msUndo&&S.msUndoV&&S.msUndoV!==S.view)S.msUndo=null;S.msUndoV=S.msUndo?(S.msUndoV||S.view):null;
+ if(S.view==='live'&&S.active){m.innerHTML=liveHTML();tick();keepAwake();}
  else{if(S.view==='live')S.view='treino';m.innerHTML=({home:homeHTML,treino:treinoHTML,dieta:dietaHTML,conq:conqHTML,perfil:perfilHTML,ch:chHTML,calc:calcHTML,plano:planHTML,gerar:genHTML,corpo:corpoHTML,mes:mesHTML,compras:shopHTML,amigo:amigoHTML})[S.view](C);}
  for(const s of ['#pchart','#wchart','#mchart'])if($(s))chartRO.observe($(s));
  if(S.view==='calc')drawCalc();
@@ -554,7 +556,7 @@ function homeHTML(C){
   <div class="kpi"><b class="flame">${C.wStreak}</b><span>${C.wStreak===1?'semana':'semanas'} seguidas na meta</span></div>
   <div class="kpi"><b>${C.dStreak}</b><span>${C.dStreak===1?'dia':'dias'} seguidos registrando</span></div>
  </div>
- ${mesCard()}${todayCard()}${forgotCard()}
+ ${mesCard()}${todayCard()}${msUndoHTML()||mealSugHTML()}${forgotCard()}
  <div class="row" style="margin-top:12px">
   ${S.active?`<button class="btn pri" data-a="go" data-v="live">${I.lift}Voltar ao treino em andamento</button>`:(()=>{const t=todayPlan();
    return t&&t.r&&!t.done?`<button class="btn pri" data-a="rt-start" data-id="${esc(t.r.id)}">${I.lift}Começar ${esc(t.r.name)}</button>`:`<button class="btn pri" data-a="start-empty">${I.lift}Começar treino</button>`})()}
@@ -733,7 +735,8 @@ const plcActions={
 function liveVol(){let v=0,n=0,c=0;for(const e of S.active.ex){const cd=isCardio(e.id),tm=isTimed(e.id);for(const s of e.sets)if(s.done){if(cd){c++;continue}n++;if(isWork(s)&&!tm)v+=num(s.kg)*num(s.r)}}return{v,n,c}}
 function liveHTML(){
  const a=S.active,{v,n}=liveVol(),B=bestsBefore(a.start);
- return`<section class="live"><div class="lhead">
+ const awTip=wakeOk===false&&!S.prof.awakeOff&&localStorage.getItem('ferro.awTip')!=='1'?`<div class="card awtip"><b>💡 Para o aviso do descanso tocar</b><p class="note" style="margin:4px 0 8px">Este celular não deixou o app manter a tela acesa. Se a tela apagar, o aviso do descanso não toca. Deixe o Ferro aberto durante o treino ou aumente o tempo de bloqueio da tela${/iPhone|iPad/.test(navigator.userAgent)?' (Ajustes › Tela e Brilho › Bloqueio Automático)':''}.</p><button class="btn sm" data-a="aw-ok">Entendi</button></div>`:'';
+ return`<section class="live">${awTip}<div class="lhead">
   <input id="lv-name" value="${esc(a.name)}" aria-label="Nome do treino">
   <div class="lstats"><span><b id="lv-time">0:00</b>duração</span><span><b id="lv-vol">${fmt(v)}</b>kg</span><span><b id="lv-sets">${n}</b>séries</span></div>
   <div class="row"><button class="btn ghost" data-a="lv-cancel">${cancelArm?'Confirmar descarte':'Descartar'}</button><button class="btn pri" data-a="lv-finish">${I.check}Finalizar</button></div></div>
@@ -886,7 +889,7 @@ function finishWorkout(){
 }
 
 /* descanso: alarme com <audio> (toca mesmo com o iPhone no silencioso), vibração e tela ligada */
-let rest=null,restI=null,restAudio=null,wake=null;
+let rest=null,restI=null,restAudio=null,wake=null,wakeOk=null;
 function alarmUrl(){
  const sr=22050,n=Math.round(sr*1.5),buf=new ArrayBuffer(44+n*2),v=new DataView(buf),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
@@ -910,17 +913,28 @@ function alarm(){
  const r=$('#rest');r.classList.add('ring');setTimeout(()=>r.classList.remove('ring'),1600);
 }
 function beep(){try{if(!actx)return;[0,.5,1].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=1175;g.gain.setValueAtTime(.5,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d+.3);o.connect(g).connect(actx.destination);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+.3)})}catch(e){}}
-async function keepAwake(){try{if(S.active&&!wake&&navigator.wakeLock&&document.visibilityState==='visible'){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){wake=null}}
+async function keepAwake(){
+ if(!S.active||wake||S.prof.awakeOff||document.visibilityState!=='visible')return;
+ if(!navigator.wakeLock){if(wakeOk!==false){wakeOk=false;if(S.view==='live')render()}return}
+ try{wake=await navigator.wakeLock.request('screen');wakeOk=true;wake.addEventListener('release',()=>{wake=null})}
+ catch(e){wake=null;if(wakeOk!==false){wakeOk=false;if(S.view==='live')render()}}}
 function releaseAwake(){try{wake&&wake.release()}catch(e){}wake=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();drawRest()}});
-function startRest(sec){rest={end:Date.now()+sec*1000,tot:sec,warned:false};$('#rest').hidden=false;clearInterval(restI);restI=setInterval(drawRest,250);drawRest()}
-function stopRest(){rest=null;clearInterval(restI);$('#rest').hidden=true}
+function startRest(sec){rest={end:Date.now()+sec*1000,tot:sec,warned:false};clearTimeout(restGoT);$('#rest').classList.remove('go');$('#rest').hidden=false;clearInterval(restI);restI=setInterval(drawRest,250);drawRest()}
+function stopRest(){rest=null;clearInterval(restI);clearTimeout(restGoT);$('#rest').classList.remove('go');$('#rest').hidden=true}
 function drawRest(){
  if(!rest)return;
- const left=Math.max(0,Math.ceil((rest.end-Date.now())/1000));
+ const late=Date.now()-rest.end,left=Math.max(0,Math.ceil((rest.end-Date.now())/1000));
  $('#rest-t').textContent=Math.floor(left/60)+':'+pad(left%60);$('#rest-f').style.width=(left/rest.tot*100)+'%';
- if(left<=0){alarm();rest=null;clearInterval(restI);setTimeout(()=>{if(!rest)$('#rest').hidden=true},1600);toast('Descanso acabou. Próxima série!')}
+ // 5 segundos antes: um bipe curto para você já se posicionar
+ if(!rest.warned&&left<=5&&left>0&&rest.tot>10){rest.warned=true;if(S.prof.restSound!==false)beep1();try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}
+ if(left<=0){const r=$('#rest');rest=null;clearInterval(restI);
+  if(late>3000){toast(`Seu descanso acabou há ${late<60000?Math.round(late/1000)+' s':Math.round(late/60000)+' min'}. Bora!`);r.hidden=true;return}
+  alarm();setTimeout(()=>{if(!rest&&S.prof.restSound!==false&&document.visibilityState==='visible')alarm()},2200);
+  $('#rest-t').textContent='Bora!';r.classList.add('go');clearTimeout(restGoT);restGoT=setTimeout(()=>{if(!rest){r.hidden=true;r.classList.remove('go')}},8000);toast('Descanso acabou. Próxima série!')}
 }
+let restGoT=null;
+function beep1(){try{if(!actx)return;const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.35,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.18);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.2)}catch(e){}}
 
 /* seletor de exercícios */
 const ALIAS={'peck-deck':'voador fly','crucifixo':'fly','crossover':'cross polia fly','triceps-pulley':'corda pushdown polia','triceps-pulley-barra':'pushdown polia','triceps-testa':'skull','triceps-frances':'frances overhead',
@@ -973,6 +987,7 @@ function dietaHTML(){
  return`<div class="dnav"><button class="ib" data-a="day" data-d="-1" aria-label="Dia anterior">${I.left}</button><b>${dateLbl(k)}</b><button class="ib" data-a="day" data-d="1" aria-label="Próximo dia" ${k>=dkey()?'disabled':''}>${I.right}</button></div>
  <section class="dsum"><div class="ring">${ring(t.k/P.kcal,118,12,'#fff','#ffffff38')}<div><b>${fmt(t.k)}</b>de ${fmt(P.kcal)} kcal</div></div>
   <div class="mac">${mac.map(([n,v,g])=>`<div><div class="t"><span>${n}</span><span>${fmt(v)} / ${g} g</span></div><div class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></div></div>`).join('')}</div></section>
+ ${k===dkey()?msUndoHTML()||mealSugHTML():''}
  <div class="card"><div class="wh"><h3>Água</h3><small>${(t.water/1000).toFixed(2).replace('.',',')} de ${(P.water/1000).toFixed(1).replace('.',',')} L</small></div>
   <div class="wbar"><i style="width:${Math.min(100,t.water/P.water*100)}%"></i></div>
   <div class="water" style="margin-top:10px"><button class="ib" data-a="water-undo" aria-label="Desfazer${wl.length?' '+wl[wl.length-1]+' ml':''}" ${t.water?'':'disabled'}>↶</button><button class="btn blue" style="flex:1;margin:0" data-a="water" data-d="${cup}">${I.drop}+${mlTx(cup)}</button></div>
@@ -1595,6 +1610,43 @@ function schedHTML(){
 }
 document.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||t.dataset.sch===undefined)return;S.prof.sched=Object.assign({},S.prof.sched||{},{[t.dataset.sch]:t.value});saveProf();toast('Agenda salva.')});
 
+/* ---------- Refeição de sempre: o app sugere o que você costuma comer neste horário ---------- */
+function mealNow(h=new Date().getHours()+new Date().getMinutes()/60){return h<4?'ceia':h<10.5?'cafe':h<15?'almoco':h<18.5?'lanche':h<22?'jantar':'ceia'}
+function usualMeal(mid){
+ const k=dkey(),seen={};let n=0;
+ for(let j=1;j<=21;j++){const pk=dkey(addD(parseD(k),-j)),its=((S.d[pk]||{}).meals||{})[mid]||[];if(!its.length)continue;n++;
+  const sig=its.map(i=>i.n+'|'+Math.round(i.g)).sort().join(';'),x=seen[sig]||(seen[sig]={c:0,last:pk,its});x.c++}
+ const L=Object.values(seen).sort((a,b)=>b.c-a.c||(a.last<b.last?1:-1));
+ return L.length?{...L[0],days:n}:null;
+}
+function mealSug(){
+ const k=dkey(),mid=mealNow(),cur=((S.d[k]||{}).meals||{})[mid]||[];
+ if(cur.length||localStorage.getItem('ferro.msX')===k+mid)return null;
+ const u=usualMeal(mid);if(!u)return null;
+ return{mid,...u};
+}
+function mealSugHTML(where){
+ const g=mealSug();if(!g)return'';
+ const m=MEALS.find(x=>x.id===g.mid),ic={cafe:'☕',almoco:'🍽️',lanche:'🍌',jantar:'🍽️',ceia:'🌙'}[g.mid];
+ const lst=g.its.map(i=>esc(i.n.replace(/\s*\(.*?\)\s*/g,' ').trim())).join(', ');
+ const when=g.c>=2?`Você comeu isso ${g.c}x nas últimas 3 semanas`:`Igual ${g.last===dkey(addD(new Date(),-1))?'a ontem':'ao dia '+dateLbl(g.last).toLowerCase()}`;
+ return`<div class="card msug"><div class="wh"><h3>${ic} ${esc(m.n)} de sempre?</h3><button class="xs" data-a="ms-x" data-m="${g.mid}" aria-label="Não sugerir agora">${I.x}</button></div>
+ <p class="note" style="margin:4px 0 10px">${lst} · <b>${fmt(mealKcal(g.its))} kcal</b><br><small>${when}.</small></p>
+ <div class="row" style="gap:8px"><button class="btn pri" style="flex:1;margin:0" data-a="ms-ok" data-m="${g.mid}">${I.check}Registrar</button><button class="btn ghost" style="margin:0" data-a="ms-other" data-m="${g.mid}">Outra</button></div></div>`;
+}
+const msActions={
+ 'ms-ok':b=>{const g=mealSug();if(!g||g.mid!==b.dataset.m)return;const m=MEALS.find(x=>x.id===g.mid);
+  S.day=dkey();const k=S.day,d=S.d[k]||(S.d[k]={meals:{},water:0});d.meals=d.meals||{};d.meals[g.mid]=(d.meals[g.mid]||[]).concat(clone(g.its));S.msUndo={k,mid:g.mid,n:g.its.length};saveDay(k);render();
+  toast(`${m.n} registrado: ${fmt(mealKcal(g.its))} kcal.`)},
+ 'ms-undo':()=>{const u=S.msUndo;if(!u)return;const d=S.d[u.k];if(d&&d.meals&&d.meals[u.mid]){d.meals[u.mid].splice(-u.n,u.n);saveDay(u.k)}S.msUndo=null;localStorage.setItem('ferro.msX',u.k+u.mid);render();toast('Desfeito.')},
+ 'ms-x':b=>{localStorage.setItem('ferro.msX',dkey()+b.dataset.m);render()},
+ 'ms-other':b=>{S.day=dkey();openRep(b.dataset.m)},
+ 'aw-ok':()=>{localStorage.setItem('ferro.awTip','1');render()}
+};
+// depois de registrar, um atalho para desfazer aparece no lugar do cartão
+function msUndoHTML(){const u=S.msUndo;if(!u||u.k!==dkey())return'';const m=MEALS.find(x=>x.id===u.mid);
+ return`<div class="card msug"><div class="wh"><h3>✓ ${esc(m.n)} registrado</h3><button class="btn ghost sm" style="margin:0" data-a="ms-undo">Desfazer</button></div></div>`}
+
 /* ---------- Refeições: repetir e favoritas ---------- */
 function mealKcal(its){return its.reduce((a,i)=>a+i.k*i.g/100,0)}
 function openRep(mid){
@@ -1729,6 +1781,7 @@ function perfilHTML(){
   <p class="note">Versão ${APP_V} do app · ID da conta: <code style="user-select:all">${esc(S.user.uid)}</code></p>
   <p class="note">Seus treinos detalhados e sua dieta são só seus. Amigos veem seu nome, nível, os check-ins que você posta e, se você deixar, um resumo da atividade. Funciona sem internet e sincroniza quando voltar.</p>
   <label style="display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600"><input type="checkbox" id="pf-soc" ${S.prof.socOff?'':'checked'} style="width:22px;height:22px">Mostrar minha atividade para amigos</label>
+  <label style="display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600"><input type="checkbox" id="pf-aw" ${S.prof.awakeOff?'':'checked'} style="width:22px;height:22px">Manter a tela acesa durante o treino</label>
   <label style="display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600"><input type="checkbox" id="pf-prp" ${S.prof.prPostOff?'':'checked'} style="width:22px;height:22px">Postar meus recordes nos desafios</label>
   <p class="note" style="margin-top:0">Último treino, treinos da semana, sequência, conquistas, troféus e principais recordes. <button class="lnk" data-a="fr-open" data-id="${esc(S.user.uid)}">Ver como os amigos me veem</button></p>
   <label class="l" for="pf-name">Seu nome</label><input class="f" id="pf-name" data-p="name" value="${esc(P.name)}">
@@ -1868,6 +1921,7 @@ document.addEventListener('change',ev=>{
  if(t.id==='impf'&&t.files[0]){t.files[0].text().then(x=>{$('#imp').value=x;toast('Arquivo carregado. Toque em Importar backup.')})}
  else if(t.id==='pf-snd'){S.prof.restSound=t.checked;saveProf()}
  else if(t.id==='pf-prp'){S.prof.prPostOff=!t.checked;saveProf()}
+ else if(t.id==='pf-aw'){S.prof.awakeOff=!t.checked;saveProf();if(!t.checked)releaseAwake();else keepAwake()}
  else if(t.id==='pf-soc'){S.prof.socOff=!t.checked;saveProf();toast(t.checked?'Seus amigos veem sua atividade.':'Sua atividade ficou escondida.')}
  else if(t.id==='prog-ex'){S.prog=t.value;render()}
  else if(t.dataset.p){const k=t.dataset.p;S.prof[k]=k==='name'?t.value.trim():Math.max(k==='weekGoal'?1:0,Math.min(k==='weekGoal'?7:1e5,num(t.value)));saveProf();if(k!=='name')render()}
@@ -2413,7 +2467,7 @@ document.addEventListener('change',async ev=>{
 });
 const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>CODE_CH[b%CODE_CH.length]).join('');
-Object.assign(A,planActions,genActions,plcActions,corpoActions,cmActions,repActions,excActions,mesActions,shopActions,holdActions,qActions,wtActions,tmActions,impActions,delActions,socActions);
+Object.assign(A,planActions,genActions,plcActions,corpoActions,cmActions,repActions,excActions,mesActions,shopActions,holdActions,qActions,wtActions,msActions,tmActions,impActions,delActions,socActions);
 Object.assign(A,{
  'calc-apply':()=>calcApply(),
  google:()=>{signInWithPopup(auth,new GoogleAuthProvider()).catch(authMsg)},
@@ -2484,7 +2538,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=36;
+const APP_V=37;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
