@@ -213,6 +213,11 @@ body[data-v=home] #lvchip,body[data-v=perfil] #lvchip{display:none}
 .hxcur{margin-top:12px}.hxcur .hc-pill{background:#00000022;color:inherit}.hxcur .hc-t{font-size:34px}.hxcur p{margin:0;font-weight:600}.hxseg{display:flex;align-items:baseline;gap:10px;margin-top:6px}.hxseg b{font:800 44px/1 var(--hd);font-variant-numeric:tabular-nums}.hxseg small{font-weight:700;opacity:.75}
 .hxnext{width:100%;min-height:84px;margin-top:14px;border:0;border-radius:28px;background:var(--ok);color:#fff;font:800 24px/1.1 var(--hd);display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}.hxnext svg{width:30px;height:30px}
 .barc{background:#ffd37a;color:#251a00}.barc .hc-t{font-size:26px}.barc ul{margin:4px 0 0;padding-left:18px;display:grid;gap:6px;font-size:14.5px}.barc p{margin:6px 0 0;font-size:13.5px;font-weight:600;opacity:.85}
+.howi{position:relative;aspect-ratio:4/3;border-radius:20px;overflow:hidden;background:#fff;margin-top:6px}.howi img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.howi img:nth-of-type(2){animation:howf 2.4s steps(1) infinite}@keyframes howf{0%{opacity:0}50%{opacity:1}}
+.howl{position:absolute;right:10px;bottom:10px;background:#000000b3;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+@media (prefers-reduced-motion:reduce){.howi{aspect-ratio:auto;display:grid;grid-template-columns:1fr 1fr}.howi img{position:static;height:auto}.howi img:nth-of-type(2){animation:none}}
+a.btn{text-decoration:none;color:var(--ink)}.howt{margin:6px 0 14px;padding-left:22px;display:grid;gap:6px}
 .hgreet{display:flex;align-items:center;gap:12px;margin-top:16px}.hgreet .info{flex:1;min-width:0;display:flex;flex-direction:column}.hgreet .info b{font-size:20px;line-height:1.2}.hgreet small{font-size:13px}
 .hav{width:48px;height:48px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;flex:none}
 .hstreak{display:flex;align-items:center;gap:5px;background:var(--sf);border-radius:999px;padding:8px 12px;font-weight:700;font-size:14px;flex:none}.hstreak svg{width:16px;height:16px;color:var(--ac)}
@@ -454,6 +459,119 @@ camera:ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>
 
 const EX=[['supino-reto','Supino reto (barra)','Peito',0],['supino-inclinado','Supino inclinado (halteres)','Peito',0],['supino-declinado','Supino declinado','Peito',0],['crucifixo','Crucifixo (halteres)','Peito',0],['flexao','Flexão de braço','Peito',0],['supino-reto-halter','Supino reto (halteres)','Peito',0],['supino-maquina','Supino reto na máquina','Peito',1],['supino-inclinado-maquina','Supino inclinado na máquina','Peito',1],['chest-press','Chest press articulado','Peito',1],['peck-deck','Peck deck (voador)','Peito',1],['crossover','Crossover na polia','Peito',1],['crossover-baixo','Crossover polia baixa','Peito',1],['supino-smith','Supino no Smith','Peito',1],['puxada-frente','Puxada frente (polia)','Costas',1],['puxada-triangulo','Puxada com triângulo','Costas',1],['puxada-articulada','Puxada alta articulada (máquina)','Costas',1],['barra-fixa','Barra fixa','Costas',0],['graviton','Barra fixa assistida (graviton)','Costas',1],['remada-curvada','Remada curvada (barra)','Costas',0],['remada-baixa','Remada baixa (polia)','Costas',1],['remada-maquina','Remada sentada na máquina','Costas',1],['remada-articulada','Remada articulada (máquina)','Costas',1],['remada-cavalinho','Remada cavalinho (T-bar)','Costas',1],['remada-unilateral','Remada unilateral (halter)','Costas',0],['levantamento-terra','Levantamento terra','Costas',0],['pulldown','Pulldown braço estendido','Costas',1],['lombar','Extensão lombar (banco romano)','Costas',1],['agachamento','Agachamento livre','Pernas',0],['agachamento-smith','Agachamento no Smith','Pernas',1],['leg-press','Leg press 45°','Pernas',1],['leg-press-horizontal','Leg press horizontal','Pernas',1],['hack','Agachamento hack (máquina)','Pernas',1],['pendulo','Agachamento pêndulo','Pernas',1],['cadeira-extensora','Cadeira extensora','Pernas',1],['mesa-flexora','Mesa flexora','Pernas',1],['cadeira-flexora','Cadeira flexora','Pernas',1],['flexora-em-pe','Flexora em pé (unilateral)','Pernas',1],['adutora','Cadeira adutora','Pernas',1],['stiff','Stiff','Pernas',0],['afundo','Afundo (halteres)','Pernas',0],['bulgaro','Agachamento búlgaro','Pernas',0],['panturrilha','Panturrilha em pé (máquina)','Panturrilha',1],['panturrilha-sentado','Panturrilha sentado (máquina)','Panturrilha',1],['panturrilha-leg','Panturrilha no leg press','Panturrilha',1],['panturrilha-smith','Panturrilha no smith','Panturrilha',1],['panturrilha-halter','Panturrilha em pé (halteres)','Panturrilha',0],['panturrilha-uni','Panturrilha unilateral no degrau','Panturrilha',0],['rosca-punho','Rosca de punho (barra)','Antebraço',0],['rosca-punho-inv','Rosca de punho inversa','Antebraço',0],['rosca-inversa','Rosca inversa (barra)','Antebraço',0],['rosca-punho-polia','Rosca de punho na polia','Antebraço',1],['farmer-walk','Caminhada do fazendeiro','Antebraço',0],['hand-grip','Hand grip','Antebraço',0],['esteira-corrida','Esteira (corrida)','Cardio',1],['esteira-caminhada','Esteira (caminhada)','Cardio',1],['bike','Bicicleta ergométrica','Cardio',1],['eliptico','Elíptico (transport)','Cardio',1],['escada','Escada (simulador)','Cardio',1],['remo-ergo','Remo ergômetro','Cardio',1],['spinning','Spinning','Cardio',1],['corda','Pular corda','Cardio',0],['corrida','Corrida ao ar livre','Cardio',0],['skierg','SkiErg','Cardio',1],['tren-empurrar','Empurrar trenó (sled push)','Pernas',0],['tren-puxar','Puxar trenó (sled pull)','Costas',0],['burpee-salto','Burpee com salto à frente','Pernas',0],['afundo-saco','Afundo com saco de areia','Pernas',0],['wall-ball','Wall ball','Pernas',0],['caminhada','Caminhada ao ar livre','Cardio',0],['natacao','Natação','Cardio',0],['hiit','HIIT / circuito','Cardio',0],['elevacao-pelvica','Elevação pélvica (barra)','Glúteos',0],['elevacao-pelvica-maquina','Elevação pélvica na máquina','Glúteos',1],['abdutora','Cadeira abdutora','Glúteos',1],['gluteo-maquina','Glúteo na máquina (coice)','Glúteos',1],['gluteo-polia','Glúteo na polia (coice)','Glúteos',1],['desenvolvimento','Desenvolvimento (halteres)','Ombros',0],['desenvolvimento-militar','Desenvolvimento militar (barra)','Ombros',0],['desenvolvimento-maquina','Desenvolvimento na máquina','Ombros',1],['desenvolvimento-smith','Desenvolvimento no Smith','Ombros',1],['elevacao-lateral','Elevação lateral (halteres)','Ombros',0],['elevacao-lateral-maquina','Elevação lateral na máquina','Ombros',1],['elevacao-lateral-polia','Elevação lateral na polia','Ombros',1],['elevacao-frontal','Elevação frontal','Ombros',0],['crucifixo-inverso','Crucifixo inverso (halteres)','Ombros',0],['voador-inverso','Voador inverso (máquina)','Ombros',1],['face-pull','Face pull','Ombros',1],['encolhimento','Encolhimento (halteres)','Ombros',0],['encolhimento-maquina','Encolhimento na máquina','Ombros',1],['rosca-direta','Rosca direta (barra)','Bíceps',0],['rosca-alternada','Rosca alternada','Bíceps',0],['rosca-martelo','Rosca martelo','Bíceps',0],['rosca-scott','Rosca Scott (barra)','Bíceps',0],['rosca-scott-maquina','Rosca Scott na máquina','Bíceps',1],['rosca-polia','Rosca na polia','Bíceps',1],['rosca-polia-alta','Rosca na polia alta (bilateral)','Bíceps',1],['triceps-pulley','Tríceps pulley (corda)','Tríceps',1],['triceps-pulley-barra','Tríceps pulley (barra reta)','Tríceps',1],['triceps-maquina','Tríceps na máquina','Tríceps',1],['triceps-testa','Tríceps testa','Tríceps',0],['triceps-frances','Tríceps francês','Tríceps',0],['triceps-frances-polia','Tríceps francês na polia','Tríceps',1],['mergulho','Mergulho (paralelas)','Tríceps',0],['mergulho-assistido','Mergulho assistido (máquina)','Tríceps',1],['supino-fechado','Supino fechado','Tríceps',0],['abdominal','Abdominal supra','Core',0],['abdominal-polia','Abdominal na polia','Core',1],['abdominal-maquina','Abdominal na máquina','Core',1],['rotacao-tronco','Rotação de tronco na máquina','Core',1],['elevacao-pernas','Elevação de pernas','Core',0],['prancha','Prancha','Core',0],['prancha-lateral','Prancha lateral','Core',0],['hollow','Hollow hold (canoa)','Core',0],['cadeira-isometrica','Cadeira isométrica na parede','Pernas',0],['suspensao-barra','Suspensão na barra','Antebraço',0],['isometria-panturrilha','Isometria de panturrilha','Panturrilha',0]].map(([id,n,m,q])=>({id,n,m,q}));
 const MUS=['Todos','Máquinas','Cardio','Peito','Costas','Pernas','Panturrilha','Glúteos','Ombros','Bíceps','Tríceps','Antebraço','Core'];
+const HOW_SRC='https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@1970b4a8326c2e2f65d289aca7f9b7420fddf48e/exercises/';
+const HOW={
+'supino-reto':['Barbell_Bench_Press_-_Medium_Grip','Deite com os olhos embaixo da barra e os pés firmes no chão.|Desça a barra devagar até encostar no meio do peito, cotovelos uns 45° do corpo.|Empurre de volta sem tirar o quadril do banco.'],
+'supino-inclinado':['Incline_Dumbbell_Press','Banco inclinado em 30 a 45°.|Desça os halteres até a linha do peito, cotovelos levemente para baixo.|Suba juntando os halteres acima do peito, sem bater um no outro.'],
+'supino-declinado':['Decline_Barbell_Bench_Press','Prenda bem as pernas no apoio.|Desça a barra até a parte de baixo do peito.|Empurre de volta com controle.'],
+'crucifixo':['Dumbbell_Flyes','Cotovelos levemente dobrados o tempo todo.|Abra os braços até sentir o peito alongar, sem passar da linha do ombro.|Feche como se fosse abraçar uma árvore.'],
+'flexao':['Pushups','Mãos um pouco mais abertas que os ombros e corpo reto da cabeça aos pés.|Desça até o peito quase encostar no chão.|Se ficar difícil, apoie os joelhos.'],
+'supino-reto-halter':['Dumbbell_Bench_Press','Pés firmes no chão e ombros encaixados para trás.|Desça os halteres até a linha do peito.|Suba sem travar os cotovelos lá em cima.'],
+'supino-maquina':['Machine_Bench_Press','Ajuste o banco para a pegada ficar na altura do meio do peito.|Empurre sem tirar as costas do encosto.|Volte devagar, sem deixar o peso bater.'],
+'chest-press':['Leverage_Chest_Press','Ajuste o banco para a pegada ficar na altura do meio do peito.|Empurre sem tirar as costas do encosto.|Volte devagar até sentir o peito alongar.'],
+'peck-deck':['Butterfly','Costas apoiadas e cotovelos na altura dos ombros.|Feche os braços na frente do peito e segure 1 segundo.|Abra devagar até sentir o peito alongar.'],
+'crossover':['Cable_Crossover','Um passo à frente, tronco levemente inclinado.|Cotovelos levemente dobrados, junte as mãos na frente do corpo.|Volte devagar, controlando o cabo.'],
+'crossover-baixo':['Low_Cable_Crossover','Polias embaixo, tronco reto.|Traga as mãos de baixo para cima, juntando na altura do peito.|Volte devagar.'],
+'supino-smith':['Smith_Machine_Bench_Press','Posicione o banco para a barra descer no meio do peito.|Desça com controle e empurre de volta.|Use as travas de segurança.'],
+'puxada-frente':['Wide-Grip_Lat_Pulldown','Pegada mais aberta que os ombros, peito para cima.|Puxe a barra até a parte de cima do peito, levando os cotovelos para baixo.|Suba devagar até esticar os braços.'],
+'puxada-triangulo':['V-Bar_Pulldown','Peito para cima e tronco levemente inclinado para trás.|Puxe o triângulo até o peito, cotovelos rentes ao corpo.|Suba devagar.'],
+'puxada-articulada':['Leverage_High_Row','Ajuste o banco para alcançar as pegadas com os braços esticados.|Puxe levando os cotovelos para baixo e para trás.|Volte devagar.'],
+'barra-fixa':['Pullups','Pendure com pegada um pouco mais aberta que os ombros.|Puxe até o queixo passar da barra, sem balançar.|Desça até esticar os braços.'],
+'graviton':['Band_Assisted_Pull-Up','Quanto mais peso na máquina, mais ela ajuda.|Puxe até o queixo passar da barra.|Desça devagar até esticar os braços.'],
+'remada-curvada':['Bent_Over_Barbell_Row','Joelhos levemente dobrados e tronco inclinado com as costas retas.|Puxe a barra até o umbigo, apertando as escápulas.|Desça com controle, sem arredondar a coluna.'],
+'remada-baixa':['Seated_Cable_Rows','Joelhos levemente dobrados e coluna reta.|Puxe até o abdômen, levando os cotovelos para trás.|Volte esticando os braços sem curvar as costas.'],
+'remada-articulada':['Leverage_Iso_Row','Peito apoiado no encosto.|Puxe levando os cotovelos para trás e aperte as escápulas.|Volte devagar.'],
+'remada-cavalinho':['T-Bar_Row_with_Handle','Joelhos dobrados e costas retas, tronco inclinado.|Puxe a pegada até o peito.|Desça com controle.'],
+'remada-unilateral':['One-Arm_Dumbbell_Row','Apoie a mão e o joelho do mesmo lado no banco, costas retas.|Puxe o halter até a cintura, cotovelo perto do corpo.|Desça até esticar o braço.'],
+'levantamento-terra':['Barbell_Deadlift','Barra rente às canelas, pés na largura do quadril.|Costas retas, suba empurrando o chão com os pés e estendendo o quadril.|Desça a barra rente às pernas, sem arredondar a coluna.'],
+'pulldown':['Straight-Arm_Pulldown','Braços quase esticados, tronco levemente inclinado.|Leve a barra até as coxas usando as costas.|Volte devagar até a altura dos olhos.'],
+'lombar':['Hyperextensions_Back_Extensions','Quadril apoiado na almofada, braços cruzados no peito.|Desça o tronco devagar.|Suba até o corpo ficar reto, sem jogar para trás.'],
+'agachamento':['Barbell_Full_Squat','Barra apoiada no alto das costas, pés na largura dos ombros.|Desça levando o quadril para trás, joelhos na direção dos pés.|Suba empurrando o chão, peito para cima.'],
+'agachamento-smith':['Smith_Machine_Squat','Pés um pouco à frente da barra.|Desça até as coxas ficarem paralelas ao chão.|Suba empurrando com o pé inteiro.'],
+'leg-press':['Leg_Press','Pés na largura dos ombros no meio da plataforma.|Desça até os joelhos formarem uns 90°, sem tirar o quadril do banco.|Empurre sem travar os joelhos lá em cima.'],
+'leg-press-horizontal':['Leg_Press','Pés na largura dos ombros, costas apoiadas.|Dobre os joelhos até uns 90°.|Empurre sem travar os joelhos.'],
+'hack':['Hack_Squat','Costas e ombros apoiados, pés no meio da plataforma.|Desça até as coxas ficarem paralelas.|Suba sem travar os joelhos.'],
+'cadeira-extensora':['Leg_Extensions','Joelho alinhado com o eixo da máquina e apoio no tornozelo.|Estique as pernas e segure 1 segundo lá em cima.|Desça devagar.'],
+'mesa-flexora':['Lying_Leg_Curls','Deite com o joelho logo depois do fim do banco.|Dobre os joelhos trazendo o apoio até perto do glúteo.|Volte devagar, sem tirar o quadril do banco.'],
+'cadeira-flexora':['Seated_Leg_Curl','Joelho alinhado com o eixo da máquina e trava nas coxas.|Dobre os joelhos puxando o apoio para baixo.|Volte devagar.'],
+'flexora-em-pe':['Standing_Leg_Curl','Apoie bem o tronco e a outra perna.|Dobre o joelho trazendo o calcanhar para o glúteo.|Volte devagar.'],
+'adutora':['Thigh_Adductor','Costas apoiadas e pernas abertas no apoio.|Feche as pernas com força.|Abra devagar.'],
+'stiff':['Stiff-Legged_Barbell_Deadlift','Joelhos levemente dobrados e fixos.|Desça a barra rente às pernas levando o quadril para trás, costas retas.|Suba apertando o glúteo.'],
+'afundo':['Dumbbell_Lunges','Passo largo à frente, tronco reto.|Desça até o joelho de trás quase encostar no chão.|Volte empurrando com o pé da frente.'],
+'bulgaro':['Split_Squat_with_Dumbbells','Pé de trás apoiado no banco.|Desça até a coxa da frente ficar paralela ao chão.|Suba empurrando com o pé da frente.'],
+'panturrilha':['Standing_Calf_Raises','Ponta dos pés na borda e calcanhar livre.|Suba o máximo que der e segure 1 segundo.|Desça até alongar bem.'],
+'panturrilha-sentado':['Seated_Calf_Raise','Apoio em cima dos joelhos, ponta dos pés na plataforma.|Suba os calcanhares o máximo possível.|Desça até alongar.'],
+'panturrilha-leg':['Calf_Press_On_The_Leg_Press_Machine','Só a ponta dos pés na parte de baixo da plataforma.|Empurre com a ponta dos pés, joelhos esticados mas sem travar.|Volte até alongar.'],
+'panturrilha-smith':['Smith_Machine_Calf_Raise','Ponta dos pés num degrau.|Suba o máximo e segure.|Desça até alongar.'],
+'panturrilha-halter':['Standing_Dumbbell_Calf_Raise','Halteres ao lado do corpo.|Suba na ponta dos pés e segure.|Desça devagar.'],
+'rosca-punho':['Palms-Up_Barbell_Wrist_Curl_Over_A_Bench','Antebraços apoiados, palmas para cima.|Dobre só o punho, subindo a barra.|Desça devagar.'],
+'rosca-punho-inv':['Palms-Down_Wrist_Curl_Over_A_Bench','Antebraços apoiados, palmas para baixo.|Suba só com o punho.|Desça devagar.'],
+'rosca-inversa':['Reverse_Barbell_Curl','Pegada com as palmas para baixo.|Suba a barra dobrando os cotovelos, cotovelos colados ao corpo.|Desça devagar.'],
+'rosca-punho-polia':['Cable_Wrist_Curl','Antebraços apoiados.|Dobre só o punho.|Volte devagar.'],
+'farmer-walk':['Farmers_Walk','Peso ao lado do corpo, ombros para trás.|Ande com passos curtos e firmes, tronco reto.|Não deixe o peso balançar.'],
+'tren-empurrar':['Sled_Push','Mãos no trenó, braços firmes, corpo inclinado.|Empurre com passos curtos e rápidos.|Mantenha as costas retas.'],
+'burpee-salto':['Burpees','Desça até o peito encostar no chão.|Levante e salte para a frente com os dois pés.|No Hyrox, os pés saem juntos e caem juntos.'],
+'afundo-saco':['Bodyweight_Walking_Lunge','Saco apoiado atrás do pescoço, nos ombros.|Dê passos longos, o joelho de trás encosta no chão.|Mantenha o tronco reto.'],
+'esteira-corrida':['Running_Treadmill','Corra no meio da esteira, sem segurar nos apoios.|Passadas curtas e leves.|Use 1% de inclinação para ficar parecido com correr na rua.'],
+'esteira-caminhada':['Walking_Treadmill','Ande no meio da esteira, sem segurar.|Postura reta e braços soltos.|A inclinação deixa mais intenso sem precisar correr.'],
+'bike':['Bicycling_Stationary','Banco na altura do quadril em pé.|Joelho quase esticado embaixo.|Mantenha um ritmo em que ainda consiga falar.'],
+'eliptico':['Elliptical_Trainer','Postura reta, use também os braços.|Mantenha o pé inteiro no apoio.'],
+'escada':['Stairmaster','Não se apoie com força no corrimão.|Pise com o pé inteiro em cada degrau.'],
+'remo-ergo':['Rowing_Stationary','Ordem da puxada: pernas, tronco e braços.|Na volta: braços, tronco e por último as pernas.|A força vem das pernas.'],
+'corda':['Rope_Jumping','Saltos baixos, na ponta dos pés.|Gire a corda com os punhos, cotovelos perto do corpo.'],
+'corrida':['Running_Treadmill','Passadas curtas e leves.|Tronco reto e braços soltos.'],
+'natacao':['Swimming_Freestyle',''],
+'elevacao-pelvica':['Barbell_Hip_Thrust','Costas apoiadas no banco e barra no quadril (use uma almofada).|Suba o quadril até o corpo ficar reto e aperte o glúteo.|Desça devagar.'],
+'elevacao-pelvica-maquina':['Barbell_Glute_Bridge','Pés firmes e joelhos dobrados.|Suba o quadril apertando o glúteo.|Desça devagar.'],
+'abdutora':['Thigh_Abductor','Costas apoiadas, pernas juntas no apoio.|Abra as pernas com força.|Feche devagar.'],
+'gluteo-maquina':['Glute_Kickback','Tronco apoiado e coluna reta.|Empurre a perna para trás e para cima, apertando o glúteo.|Volte devagar.'],
+'gluteo-polia':['One-Legged_Cable_Kickback','Caneleira presa no tornozelo, tronco levemente inclinado.|Leve a perna para trás apertando o glúteo.|Volte devagar.'],
+'desenvolvimento':['Dumbbell_Shoulder_Press','Halteres na altura das orelhas, cotovelos um pouco à frente.|Empurre para cima sem arquear a lombar.|Desça até a altura das orelhas.'],
+'desenvolvimento-militar':['Standing_Military_Press','Barra na altura do peito, abdômen firme.|Empurre a barra para cima da cabeça.|Desça com controle.'],
+'desenvolvimento-maquina':['Machine_Shoulder_Military_Press','Pegadas na altura dos ombros.|Empurre para cima sem tirar as costas do encosto.|Desça devagar.'],
+'desenvolvimento-smith':['Smith_Machine_Overhead_Shoulder_Press','Banco embaixo da barra, encosto reto.|Empurre para cima e desça até a altura do queixo.'],
+'elevacao-lateral':['Side_Lateral_Raise','Cotovelos levemente dobrados.|Suba os braços para os lados até a altura dos ombros.|Desça devagar, sem balançar o corpo.'],
+'elevacao-lateral-polia':['Cable_Seated_Lateral_Raise','Cabo passando na frente do corpo.|Suba o braço para o lado até a altura do ombro.|Desça devagar.'],
+'elevacao-frontal':['Front_Dumbbell_Raise','Braços quase esticados.|Suba à frente até a altura dos ombros.|Desça devagar.'],
+'crucifixo-inverso':['Reverse_Flyes','Tronco inclinado à frente, costas retas.|Abra os braços para os lados apertando as escápulas.|Desça devagar.'],
+'voador-inverso':['Reverse_Machine_Flyes','Peito apoiado no encosto.|Abra os braços para trás.|Volte devagar.'],
+'face-pull':['Face_Pull','Corda na altura do rosto.|Puxe em direção ao rosto abrindo os cotovelos.|Volte devagar.'],
+'encolhimento':['Dumbbell_Shrug','Halteres ao lado do corpo.|Suba os ombros em direção às orelhas.|Desça devagar, sem girar os ombros.'],
+'encolhimento-maquina':['Calf-Machine_Shoulder_Shrug','Suba os ombros em direção às orelhas.|Segure 1 segundo e desça devagar.'],
+'rosca-direta':['Barbell_Curl','Cotovelos colados ao corpo.|Suba a barra sem balançar o tronco.|Desça devagar até esticar os braços.'],
+'rosca-alternada':['Dumbbell_Alternate_Bicep_Curl','Cotovelos parados ao lado do corpo.|Suba um braço de cada vez, girando a palma para cima.|Desça devagar.'],
+'rosca-martelo':['Hammer_Curls','Palmas viradas uma para a outra.|Suba o halter sem mexer o cotovelo.|Desça devagar.'],
+'rosca-scott':['Preacher_Curl','Braços apoiados no banco Scott.|Suba a barra até perto dos ombros.|Desça devagar, sem esticar de vez.'],
+'rosca-scott-maquina':['Machine_Preacher_Curls','Braços apoiados, cotovelo alinhado com o eixo.|Suba e desça devagar.'],
+'rosca-polia':['Standing_Biceps_Cable_Curl','Cotovelos colados ao corpo.|Suba a barra até perto dos ombros.|Desça devagar.'],
+'rosca-polia-alta':['High_Cable_Curls','Braços abertos na altura dos ombros.|Dobre os cotovelos trazendo as mãos para perto da cabeça.|Volte devagar.'],
+'triceps-pulley':['Triceps_Pushdown_-_Rope_Attachment','Cotovelos colados ao corpo e parados.|Empurre a corda para baixo abrindo as pontas no final.|Suba devagar até a altura do peito.'],
+'triceps-pulley-barra':['Triceps_Pushdown','Cotovelos colados ao corpo e parados.|Empurre a barra até esticar os braços.|Suba devagar.'],
+'triceps-maquina':['Machine_Triceps_Extension','Cotovelos alinhados com o eixo da máquina.|Estique os braços.|Volte devagar.'],
+'triceps-testa':['EZ-Bar_Skullcrusher','Braços apontando para o teto.|Desça a barra até perto da testa dobrando só os cotovelos.|Estique de volta.'],
+'triceps-frances':['Seated_Triceps_Press','Halter atrás da cabeça, cotovelos apontando para cima.|Estique os braços para o alto.|Desça devagar.'],
+'triceps-frances-polia':['Cable_Rope_Overhead_Triceps_Extension','De costas para a polia, corda atrás da cabeça.|Estique os braços à frente e para cima.|Volte devagar.'],
+'mergulho':['Dips_-_Triceps_Version','Corpo reto, cotovelos para trás.|Desça até os cotovelos formarem uns 90°.|Suba até esticar os braços.'],
+'mergulho-assistido':['Dip_Machine','Quanto mais peso, mais a máquina ajuda.|Desça até uns 90° nos cotovelos e suba.'],
+'supino-fechado':['Close-Grip_Barbell_Bench_Press','Mãos na largura dos ombros.|Desça a barra com os cotovelos perto do corpo.|Empurre de volta.'],
+'abdominal':['Crunches','Joelhos dobrados e pés no chão.|Suba só até tirar os ombros do chão, sem puxar o pescoço.|Desça devagar.'],
+'abdominal-polia':['Cable_Crunch','Ajoelhado, corda perto da cabeça.|Enrole o tronco para baixo contraindo o abdômen.|Volte devagar.'],
+'abdominal-maquina':['Ab_Crunch_Machine','Ajuste o banco e segure as pegadas.|Enrole o tronco contraindo o abdômen.|Volte devagar.'],
+'rotacao-tronco':['Torso_Rotation','Quadril parado.|Gire o tronco devagar para um lado e depois para o outro.'],
+'elevacao-pernas':['Flat_Bench_Lying_Leg_Raise','Lombar encostada no banco ou no chão.|Suba as pernas até formar uns 90°.|Desça devagar sem encostar os pés.'],
+'prancha':['Plank','Antebraços no chão, cotovelos embaixo dos ombros.|Corpo reto da cabeça aos pés, abdômen e glúteo contraídos.|Não deixe o quadril cair.'],
+'wall-ball':['','Bola no peito, pés na largura dos ombros.|Agache até a coxa passar da linha do joelho.|Suba explodindo e lance a bola no alvo; pegue e já desça para a próxima.'],
+'skierg':['','Braços para cima, puxe as alças para baixo dobrando o quadril.|A força vem do tronco e das pernas, não só dos braços.|Volte subindo devagar.'],
+'tren-puxar':['','De frente para o trenó, puxe a corda mão após mão.|Joelhos dobrados e corpo baixo, use as pernas.|No Hyrox você fica dentro da área marcada.'],
+'supino-inclinado-maquina':['','Ajuste o banco para a pegada ficar na altura da parte de cima do peito.|Empurre sem tirar as costas do encosto.|Volte devagar.'],
+'remada-maquina':['','Peito apoiado e coluna reta.|Puxe levando os cotovelos para trás, apertando as escápulas.|Volte devagar.'],
+'elevacao-lateral-maquina':['','Cotovelos encostados nos apoios.|Suba os braços até a altura dos ombros.|Desça devagar.'],
+'pendulo':['','Costas apoiadas e pés no meio da plataforma.|Desça devagar até o fundo que conseguir com controle.|Suba sem travar os joelhos.'],
+'hollow':['','Deitado, lombar colada no chão.|Tire ombros e pernas do chão, braços esticados para trás.|Segure sem deixar a lombar sair do chão.'],
+'cadeira-isometrica':['','Costas apoiadas na parede.|Desça até os joelhos formarem 90°, como se estivesse sentado.|Segure o tempo da série.'],
+'suspensao-barra':['','Segure a barra com os braços esticados.|Ombros ativos, levemente puxados para baixo.|Segure o tempo da série.'],
+'prancha-lateral':['Side_Bridge','Cotovelo embaixo do ombro.|Suba o quadril até o corpo ficar reto.|Segure sem deixar o quadril cair.'],
+};
 // tipos de série: aquecimento e preparação não contam para volume nem recordes
 const STYPES=[['w','W','Aquecimento','Carga leve para aquecer. Não conta no volume nem nos recordes.'],['p','P','Preparação','Aproximação da carga antes das séries válidas. Não conta no volume nem nos recordes.'],['n','1','Série válida','Série de trabalho normal.'],['f','F','Até a falha','Série válida levada até não conseguir mais repetições.'],['d','D','Drop set','Série válida em que você reduz a carga e continua sem descanso.']];
 const TPL=[
@@ -895,7 +1013,7 @@ function liveHTML(){
   <div class="row"><button class="btn ghost" data-a="lv-cancel">${cancelArm?'Confirmar descarte':'Descartar'}</button><button class="btn pri" data-a="lv-finish">${I.check}Finalizar</button></div></div>
  ${(()=>{const SI=ssInfo(a.ex);return a.ex.map((e,i)=>{const ex=exById(e.id),prev=lastSets(e.id,a.start)||[],b=B[e.id],si=SI[i],nx=a.ex[i+1];return`<div class="card ex${si?' ss':''}" id="lvx${i}">
   <div class="exh"><div class="info">${si?`<span class="ssl">${ssName(si.n)} ${si.L} · ${si.pos}/${si.n}</span>`:''}<h3>${esc(ex.n)}</h3><small>${e.rep?`<b style="color:var(--ink)">meta ${esc(e.rep)}</b> · `:''}${esc(ex.m)}${isCardio(e.id)?' · por tempo':b?` · recorde ${b.e1.toFixed(0)} kg 1RM`:' · primeira vez'}</small></div>
-  ${usesPlates(e.id)?`<button class="ib" data-a="plc-open" data-i="${i}" aria-label="Calculadora de anilhas" title="Anilhas">${PLATE_I}</button>`:''}<button class="ib" data-a="lv-swap" data-i="${i}" aria-label="Substituir exercício" title="Substituir">${I.swap}</button>${i?`<button class="ib" data-a="lv-up" data-i="${i}" aria-label="Mover para cima">${I.up}</button>`:''}<button class="ib" data-a="lv-rmex" data-i="${i}" aria-label="Remover exercício">${I.x}</button></div>
+  ${usesPlates(e.id)?`<button class="ib" data-a="plc-open" data-i="${i}" aria-label="Calculadora de anilhas" title="Anilhas">${PLATE_I}</button>`:''}<button class="ib" data-a="how" data-id="${esc(e.id)}" aria-label="Como fazer ${esc(ex.n)}" title="Como fazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor"/></svg></button><button class="ib" data-a="lv-swap" data-i="${i}" aria-label="Substituir exercício" title="Substituir">${I.swap}</button>${i?`<button class="ib" data-a="lv-up" data-i="${i}" aria-label="Mover para cima">${I.up}</button>`:''}<button class="ib" data-a="lv-rmex" data-i="${i}" aria-label="Remover exercício">${I.x}</button></div>
   ${exCfgRow(e,i)}
   ${swapArm===i?`<p class="note" style="color:var(--ac);font-weight:600">Este exercício já tem séries feitas. Toque de novo em substituir para trocar e apagar essas séries.</p>`:''}
   ${isCardio(e.id)?cardioHTML(e,i,prev):`${i===0&&!S.prof.stSeen?`<p class="note" style="margin:6px 0 0">Toque no número da série para marcar aquecimento, preparação, falha ou drop set.</p>`:''}
@@ -1630,6 +1748,15 @@ const hxActions={
  'hx-undo':()=>{const h=S.hx;if(!h||!h.sp.length)return;h.sp.pop();hxSave();render()},
  'hx-stop':()=>{if(delArm!=='hx-stop'){delArm='hx-stop';render();return}delArm=null;S.hx=null;hxSave();releaseAwake();render();toast('Simulado descartado.')}
 };
+/* como fazer: fotos do início e do fim do movimento + dicas + vídeos */
+function openHow(id){
+ const ex=exById(id),h=HOW[id],tips=h&&h[1]?h[1].split('|'):[],q=encodeURIComponent('como fazer '+ex.n.replace(/\s*\(.*?\)/,'')+' execução correta');
+ openSheet(`<div class="shead"><h2>${esc(ex.n)}</h2><button class="ib" data-a="sheet-x" aria-label="Fechar">${I.x}</button></div>
+  ${h&&h[0]?`<div class="howi" role="img" aria-label="Fotos do início e do fim do movimento de ${esc(ex.n)}"><img src="${HOW_SRC}${h[0]}/0.jpg" alt="" loading="lazy" onerror="this.closest('.howi').hidden=true"><img src="${HOW_SRC}${h[0]}/1.jpg" alt="" loading="lazy"><span class="howl">início ⇄ fim</span></div>`:''}
+  ${tips.length?`<h3 style="margin-top:14px">Como fazer</h3><ol class="howt">${tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:h?'':'<p class="note">Ainda não temos fotos deste exercício. Veja os vídeos abaixo.</p>'}${h&&!h[0]?'<p class="note">Ainda não temos fotos deste exercício. Veja os vídeos abaixo.</p>':''}
+  <a class="btn wide" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width:20px;height:20px"><path d="M7 4v16l13-8z"/></svg>Ver vídeos da execução</a>
+  <p class="note">Comece com pouca carga até pegar o movimento. Se sentir dor (diferente do cansaço do músculo), pare e peça ajuda a um professor da academia.${h&&h[0]?' Fotos: Free Exercise DB, domínio público.':''}</p>`);
+}
 const genActions={
  'gn-set':b=>{const c=genCfg(),k=b.dataset.k,v=b.dataset.v;c[k]=(k==='days'||k==='time')?+v:v;c.sw={};delArm=null;S.prof.gen=c;saveProf();render()},
  'gn-sw':b=>{const c=genCfg(),key=b.dataset.d+'-'+b.dataset.s;c.sw[key]=(c.sw[key]||0)+1;S.prof.gen=c;saveProf();render()},
@@ -2266,6 +2393,7 @@ const A={
  'mv-w':b=>{S.mvW=+b.dataset.v;render()},
  'mv-open':()=>{S.view='treino';S.tsub='prog';S.mvW=0;render();window.scrollTo(0,0)},
  'sheet-x':()=>closeSheet(),
+ 'how':b=>openHow(b.dataset.id),
  'start-empty':()=>startWorkout('Treino '+dateLbl(dkey()).toLowerCase(),[]),
  'rt-start':b=>{const id=b.dataset.id,r=S.prof.routines.find(x=>x.id===id);if(r)startWorkout(r.name,r.ex.map(e=>e.id),r.ex.map(e=>e.sets),r.id,r.ex);else{const t=TPL.find(x=>x.id===id);startWorkout(t.name,t.ex)}},
  'tpl-copy':b=>{const t=TPL.find(x=>x.id===b.dataset.id);S.prof.routines.push({id:'r'+uidGen(),name:t.name,ex:t.ex.map(id=>({id,sets:3}))});saveProf();render();toast('Modelo copiado para suas rotinas.')},
@@ -3045,7 +3173,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=48;
+const APP_V=49;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
