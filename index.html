@@ -169,6 +169,17 @@ body[data-v=home] #lvchip{display:none}
 .rtc .hc-pill{background:#00000026;color:inherit}.rtc .hc-go{background:#000000d9;color:#fff}
 .hmon{font-size:22px;margin:22px 0 4px}.hw{border-radius:24px}.hwd{width:54px;height:58px;flex:none;border-radius:18px;background:var(--sf2);display:flex;flex-direction:column;align-items:center;justify-content:center}.hwd b{font:800 24px/1 var(--hd)}.hwd small{font-size:11px;font-weight:700;text-transform:uppercase}
 .hwd.pr{background:#ffd37a;color:#251a00}.hwd.pr small{color:inherit}
+.dnav2{display:flex;align-items:center;justify-content:space-between;margin-top:14px}.dnav2 b{font:800 24px/1 var(--hd)}
+.kcal-c{background:#8be0b5;color:#052116}.kc-top>div:last-child{display:flex;flex-direction:column;gap:4px}.kc-top{display:flex;align-items:center;gap:18px}.kcal-c .ring b{font:800 30px/1 var(--hd);display:block}.kcal-c .ring div{font-size:12px;font-weight:700}.kcal-c .hc-t{font-size:40px}
+.mtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.mtiles .hc{margin:0;padding:14px;border-radius:22px;gap:4px}.mtiles .hc-n{font-size:22px}.mtiles .hc-n small{font-size:12px}
+.wund{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:#ffffff70;color:inherit;font-size:20px;font-weight:700}.wund:disabled{opacity:.4}
+.wchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.wchips button{border:0;border-radius:999px;background:#ffffff70;color:inherit;font-weight:700;font-size:13px;min-height:36px;padding:0 12px}
+.xpd .wh{align-items:center}.xpn{font:800 26px/1 var(--hd);color:var(--ac)}.xpn small{font-size:14px;color:var(--mute)}.xpks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.xpk{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;background:var(--sf2);color:var(--mute)}.xpk.ok{background:var(--ok);color:#fff}.xpk svg{width:14px;height:14px}
+.mealc{border-radius:24px}.mealc .meal{align-items:center;gap:10px}.mealc .meal h3{flex:1}.mic{width:40px;height:40px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none}.mic svg{width:20px;height:20px}
+.mk{background:var(--sf2);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.mact{display:flex;gap:8px;margin-top:10px}.madd{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;min-height:44px;padding:0 16px}.madd svg{width:18px;height:18px}
+.mrep{border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);font-weight:700;font-size:14px;min-height:44px;padding:0 16px}
 .hgreet{display:flex;align-items:center;gap:12px;margin-top:16px}.hgreet .info{flex:1;min-width:0;display:flex;flex-direction:column}.hgreet .info b{font-size:20px;line-height:1.2}.hgreet small{font-size:13px}
 .hav{width:48px;height:48px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;flex:none}
 .hstreak{display:flex;align-items:center;gap:5px;background:var(--sf);border-radius:999px;padding:8px 12px;font-weight:700;font-size:14px;flex:none}.hstreak svg{width:16px;height:16px;color:var(--ac)}
@@ -636,6 +647,7 @@ function planInner(){
  return plan;
 }
 const hdActions={
+ 'dday':b=>{S.day=b.dataset.k;render()},
  'hd-day':b=>{S.day=b.dataset.k;S.view='dieta';render();window.scrollTo(0,0)},
  'hd-water':()=>{const was=S.day;S.day=dkey();addWater(num(S.prof.cup)||250);S.day=was;render();toast(`+${mlTx(num(S.prof.cup)||250)} de água.`)}
 };
@@ -1110,24 +1122,35 @@ function dietaHTML(){
  const k=S.day,d=S.d[k]||{},t=dayTot(d),P=S.prof,f=flags(k);
  const mac=[['Proteína',t.p,P.p,'p'],['Carboidratos',t.c,P.c,'c'],['Gorduras',t.f,P.f,'f']];
  const cup=num(P.cup)||250,wq=[150,200,250,300,500,1000].filter(x=>x!==cup).slice(0,4),wl=d.wlog||[];
- return`<div class="dnav"><button class="ib" data-a="day" data-d="-1" aria-label="Dia anterior">${I.left}</button><b>${dateLbl(k)}</b><button class="ib" data-a="day" data-d="1" aria-label="Próximo dia" ${k>=dkey()?'disabled':''}>${I.right}</button></div>
- <section class="dsum"><div class="ring">${ring(t.k/P.kcal,118,12,'#fff','#ffffff38')}<div><b>${fmt(t.k)}</b>de ${fmt(P.kcal)} kcal</div></div>
-  <div class="mac">${mac.map(([n,v,g])=>`<div><div class="t"><span>${n}</span><span>${fmt(v)} / ${g} g</span></div><div class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></div></div>`).join('')}</div></section>
+ const dd=parseD(k),ws=wkStart(dd),tk=dkey(),L2=x=>(x/1000).toFixed(1).replace('.',','),left=P.kcal-t.k;
+ const strip=WD3.map((w,i)=>{const x=addD(ws,i),xk=dkey(x),dx=S.d[xk],has=dx&&dx.meals&&Object.values(dx.meals).some(z=>z&&z.length);
+  return`<button class="wday${xk===k?' on':''}" data-a="dday" data-k="${xk}" ${xk>tk?'disabled':''} aria-label="${w} ${x.getDate()}${has?', com registro':''}" aria-pressed="${xk===k}"><span>${w}</span><b>${x.getDate()}</b><i class="${has?'d':''}"></i></button>`}).join('');
+ const xp=10*(f.logged?1:0)+30*f.prot+30*f.kcal+10*f.water,ck=(ok,l)=>`<span class="xpk${ok?' ok':''}">${ok?I.check:''}${l}</span>`;
+ const MIC={cafe:['sun','M3 11h14a6 6 0 0 1-12 0zM17 12h2a2 2 0 0 1 0 4h-2.5M7 7c0-1.5 1-1.5 1-3M11 7c0-1.5 1-1.5 1-3'],almoco:['peach','M4 11h16a8 8 0 0 1-16 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4'],lanche:['mint','M12 7c-4-3-8 0-7 5s4 9 7 7c3 2 6-2 7-7s-3-8-7-5zM12 7c0-2 1-3 3-4'],jantar:['lil','M4 11h16a8 8 0 0 1-16 0zM12 3v4'],ceia:['sky','M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z']};
+ return`<div class="dnav2"><button class="ib" data-a="day" data-d="-7" aria-label="Semana anterior">${I.left}</button><b>${k===tk?'Hoje':cap(dateLbl(k))}</b><button class="ib" data-a="day" data-d="7" aria-label="Próxima semana" ${dkey(addD(ws,7))>tk?'disabled':''}>${I.right}</button></div>
+ <div class="wstrip" style="margin-top:8px">${strip}</div>
+ <section class="hc kcal-c"><div class="kc-top"><div class="ring">${ring(Math.min(1,t.k/P.kcal),112,12,'#052116','#05211626')}<div><b>${fmt(t.k)}</b>kcal</div></div>
+  <div><small class="hc-k">Calorias do dia</small><b class="hc-t">${left>=0?fmt(left):fmt(-left)}</b><p>${left>=0?`restam de ${fmt(P.kcal)} kcal`:`acima da meta de ${fmt(P.kcal)}`}</p></div></div></section>
+ <div class="mtiles">${mac.map(([n,v,g],i)=>`<div class="hc ${['peach','sun','lil'][i]}"><small class="hc-k">${['Proteína','Carbo','Gordura'][i]}</small><b class="hc-n">${fmt(v)}<small> / ${g} g</small></b><span class="hbar"><i style="width:${Math.min(100,v/g*100)}%"></i></span></div>`).join('')}</div>
  ${k===dkey()?msUndoHTML()||mealSugHTML():''}
- <div class="card"><div class="wh"><h3>Água</h3><small>${(t.water/1000).toFixed(2).replace('.',',')} de ${(P.water/1000).toFixed(1).replace('.',',')} L</small></div>
-  <div class="wbar"><i style="width:${Math.min(100,t.water/P.water*100)}%"></i></div>
-  <div class="water" style="margin-top:10px"><button class="ib" data-a="water-undo" aria-label="Desfazer${wl.length?' '+wl[wl.length-1]+' ml':''}" ${t.water?'':'disabled'}>↶</button><button class="btn blue" style="flex:1;margin:0" data-a="water" data-d="${cup}">${I.drop}+${mlTx(cup)}</button></div>
-  <div class="chips" style="margin-top:8px">${wq.map(x=>`<button class="chip" data-a="water" data-d="${x}">+${mlTx(x)}</button>`).join('')}<button class="chip" data-a="water-more">Outra…</button></div>
-  <p class="note" style="margin-bottom:0">Seu copo: ${mlTx(cup)} · <button class="lnk" data-a="water-cup">mudar</button></p></div>
- <div class="card"><div class="wh"><h3>XP do dia</h3><small>${10*(f.logged?1:0)+30*f.prot+30*f.kcal+10*f.water} de 80 XP</small></div>
-  <div class="stats"><span>${f.logged?'✓':'○'} registrou</span><span>${f.prot?'✓':'○'} proteína</span><span>${f.kcal?'✓':'○'} calorias ±10%</span><span>${f.water?'✓':'○'} água</span></div></div>
- ${weekDietHTML()}
- ${MEALS.map(m=>{const its=(d.meals&&d.meals[m.id])||[],mk=its.reduce((a,i)=>a+i.k*i.g/100,0);return`<div class="card"><div class="meal"><h3>${m.n}</h3><small>${fmt(mk)} kcal</small></div>
+ <div class="hc wat-c"><div class="hc-h"><span>Água</span>${I.drop}</div>
+  <b class="hc-n">${L2(t.water)} <small>/ ${L2(P.water)} L</small></b><span class="hbar"><i style="width:${Math.min(100,t.water/P.water*100)}%"></i></span>
+  <div class="water" style="margin-top:6px"><button class="wund" data-a="water-undo" aria-label="Desfazer${wl.length?' '+wl[wl.length-1]+' ml':''}" ${t.water?'':'disabled'}>↶</button><button class="hc-go" style="flex:1;justify-content:center;margin:0" data-a="water" data-d="${cup}">${I.drop}+ ${mlTx(cup)}</button></div>
+  <div class="wchips">${wq.map(x=>`<button data-a="water" data-d="${x}">+${mlTx(x)}</button>`).join('')}<button data-a="water-more">Outra…</button></div>
+  <small style="color:inherit;opacity:.8">Seu copo: ${mlTx(cup)} · <button class="lnk" style="color:inherit" data-a="water-cup">mudar</button></small></div>
+ <div class="card xpd"><div class="wh"><h3>XP do dia</h3><b class="xpn">${xp}<small> / 80</small></b></div>
+  <div class="xpks">${ck(f.logged,'Registrou')}${ck(f.prot,'Proteína')}${ck(f.kcal,'Calorias ±10%')}${ck(f.water,'Água')}</div></div>
+ <div class="hsec"><h2>Refeições</h2><small>${fmt(t.k)} kcal</small></div>
+ ${MEALS.map(m=>{const its=(d.meals&&d.meals[m.id])||[],mk=its.reduce((a,i)=>a+i.k*i.g/100,0),[mc,mp]=MIC[m.id]||['sky','M4 11h16a8 8 0 0 1-16 0z'];return`<div class="card mealc"><div class="meal"><span class="mic ${mc}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${mp}"/></svg></span><h3>${m.n}</h3><span class="mk">${fmt(mk)} kcal</span></div>
   ${its.map((it,i)=>`<div class="it"><div class="info"><div>${esc(it.n)}</div>${medByName(it.n,it.g)?`<div class="med">${medByName(it.n,it.g)}</div>`:''}<small>${fmt(it.g)} g · P ${fmt(it.p*it.g/100)} · C ${fmt(it.c*it.g/100)} · G ${fmt(it.f*it.g/100)}</small></div><span class="k">${fmt(it.k*it.g/100)} kcal</span><button class="xs" data-a="it-rm" data-m="${m.id}" data-i="${i}" aria-label="Remover">${I.x}</button></div>`).join('')}
-  <div class="row" style="margin-top:8px;gap:8px"><button class="btn sm" data-a="food-open" data-m="${m.id}">${I.plus}Adicionar alimento</button><button class="btn ghost sm" data-a="rep-open" data-m="${m.id}">Repetir</button></div></div>`}).join('')}
+  <div class="mact"><button class="madd" data-a="food-open" data-m="${m.id}">${I.plus}Adicionar</button><button class="mrep" data-a="rep-open" data-m="${m.id}">Repetir</button></div></div>`}).join('')}
  <button class="btn ghost wide" data-a="copy-prev">Copiar refeições do dia anterior</button>
- <div class="row" style="margin-top:12px"><button class="btn blue" data-a="go" data-v="plano">${I.food}Sugerir cardápio</button><button class="btn ghost" data-a="go" data-v="calc">${I.calc}Calcular metas</button></div>
- <button class="btn ghost wide" data-a="go" data-v="compras">Lista de compras</button>
+ ${weekDietHTML()}
+ <div class="qtiles">
+  <button class="qt sky" data-a="go" data-v="plano">${I.food}<span>Sugerir cardápio</span></button>
+  <button class="qt lil" data-a="go" data-v="calc">${I.calc}<span>Calcular metas</span></button>
+  <button class="qt mint" data-a="go" data-v="compras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11h11l2-8H6.2M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM18 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/></svg><span>Lista de compras</span></button>
+ </div>
  <p class="note">Tabela de alimentos com valores aproximados por 100 g (TACO e rótulos comuns). Você pode criar os seus.</p>`;
 }
 /* código de barras: câmera (leitor do navegador ou ZXing no iPhone) + Open Food Facts */
@@ -2120,7 +2143,7 @@ const A={
  'w-toggle':b=>{S.openW=S.openW===b.dataset.id?null:b.dataset.id;delArm=null;render()},
  'w-del':b=>{const id=b.dataset.id;if(delArm!==id){delArm=id;render();return}delArm=null;delete S.w[id];put(id,null);render();toast('Treino apagado.')},
  'w-repeat':b=>{const w=S.w[b.dataset.id];startWorkout(w.name,w.ex.map(e=>e.id),w.ex.map(e=>e.sets.length))},
- day:b=>{const n=addD(parseD(S.day),+b.dataset.d);if(dkey(n)>dkey())return;S.day=dkey(n);render()},
+ day:b=>{const n=addD(parseD(S.day),+b.dataset.d);S.day=dkey(n)>dkey()?dkey():dkey(n);render()},
  water:b=>addWater(+b.dataset.d),
  'water-undo':()=>{const k=S.day,d=S.d[k];if(!d||!d.water)return;const x=(d.wlog&&d.wlog.length)?d.wlog.pop():(num(S.prof.cup)||250);d.water=Math.max(0,d.water-x);saveDay(k);render();toast(`Desfeito: −${mlTx(x)}`)},
  'water-more':()=>openWater(false),'water-cup':()=>openWater(true),
@@ -2840,7 +2863,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=42;
+const APP_V=43;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
