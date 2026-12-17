@@ -59,9 +59,9 @@ nav.bot button[aria-current=page]{color:#fff;background:var(--ac);padding:0 16px
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row>.btn{flex:1}
 .card{background:var(--sf);border-radius:22px;padding:16px;margin-top:12px}
-.seg{display:flex;background:var(--sf);border-radius:14px;padding:4px;margin-top:16px}
-.seg button{flex:1;border:0;background:none;border-radius:10px;min-height:44px;font-weight:700;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
+.seg{display:flex;background:var(--sf);border-radius:999px;padding:4px;margin-top:16px}
+.seg button{flex:1;border:0;background:none;border-radius:999px;min-height:44px;font-weight:700;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ac);color:#fff}
 input.f,select.f,textarea.f{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;min-height:46px;padding:8px 12px;font-size:16px}
 textarea.f{min-height:110px;font:13px/1.4 ui-monospace,monospace}
 label.l{display:block;font-size:14px;font-weight:600;margin:12px 0 4px;color:var(--mute)}
@@ -126,8 +126,8 @@ label.l{display:block;font-size:14px;font-weight:600;margin:12px 0 4px;color:var
 /* live */
 .live .lhead{position:sticky;top:61px;z-index:10;background:var(--bg);padding:12px 0 10px;border-bottom:1px solid var(--line)}
 #lv-name{font:800 26px/1.1 var(--hd);border:0;background:none;width:100%;padding:4px 0}
-.lstats{display:flex;gap:18px;font-size:13px;color:var(--mute);margin:2px 0 10px}
-.lstats b{font:800 22px/1 var(--hd);color:var(--ink);margin-right:3px}
+.lstats{display:flex;gap:8px;font-size:12px;color:var(--mute);margin:6px 0 10px}.lstats span{flex:1;background:var(--sf);border-radius:16px;padding:8px 10px;display:flex;flex-direction:column}
+.lstats b{font:800 24px/1 var(--hd);color:var(--ink)}
 .ex h3{color:var(--ac)}
 .exh{display:flex;align-items:flex-start;gap:8px}.hold{margin-top:10px;padding:14px;border-radius:16px;background:var(--acs);text-align:center}.hold span{display:block;font-weight:700;color:var(--ac);text-transform:uppercase;letter-spacing:.06em;font-size:13px}.hold b{display:block;font-family:var(--hd);font-size:72px;line-height:1.05;font-variant-numeric:tabular-nums}.hold .row{justify-content:center}.exc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.exc svg{width:15px;height:15px;flex:none}.excb{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--mute);font:inherit;font-size:13px;font-weight:600}.excb.on{color:var(--ink);border-color:var(--ink)}.exnote{display:flex;align-items:flex-start;gap:6px;flex:1 1 100%;text-align:left;min-height:34px;padding:7px 10px;border-radius:10px;border:0;background:var(--acs);color:var(--ink);font:inherit;font-size:14px;line-height:1.35}.exnote svg{margin-top:2px;color:var(--ac)}
 .exh .info{flex:1}
@@ -160,6 +160,15 @@ body.kb nav.bot{display:none!important}body.kb #rest{bottom:calc(8px + env(safe-
 #rest[hidden]{display:none}
 #rest.ring{background:var(--ac);color:#fff}
 body[data-v=home] #lvchip{display:none}
+.qtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.qt{border:0;border-radius:22px;min-height:88px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;font-weight:700;font-size:14px;line-height:1.2}.qt svg{width:22px;height:22px}
+.peach{background:#ff9b6b;color:#1b1206}.sky{background:#8ec5ff;color:#06182b}.mint{background:#8be0b5;color:#052116}.lil{background:#b9a7ff;color:#160f2e}.sun{background:#ffd37a;color:#251a00}
+.rtc{border-radius:28px;padding:18px 20px;margin-top:12px;display:flex;flex-direction:column;gap:6px}.rtc .hc-t{font:800 28px/1 var(--hd)}.rtc p{margin:0;font-size:14px;font-weight:600;opacity:.85}
+.rtc-top{display:flex;gap:8px;align-items:center}.rtc-ed{margin-left:auto;width:44px;height:44px;border-radius:50%;border:0;background:#ffffff59;color:inherit;display:flex;align-items:center;justify-content:center}.rtc-ed svg{width:18px;height:18px}
+.rtc-ex{color:inherit;opacity:.75;font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rtc .hc-pill{background:#00000026;color:inherit}.rtc .hc-go{background:#000000d9;color:#fff}
+.hmon{font-size:22px;margin:22px 0 4px}.hw{border-radius:24px}.hwd{width:54px;height:58px;flex:none;border-radius:18px;background:var(--sf2);display:flex;flex-direction:column;align-items:center;justify-content:center}.hwd b{font:800 24px/1 var(--hd)}.hwd small{font-size:11px;font-weight:700;text-transform:uppercase}
+.hwd.pr{background:#ffd37a;color:#251a00}.hwd.pr small{color:inherit}
 .hgreet{display:flex;align-items:center;gap:12px;margin-top:16px}.hgreet .info{flex:1;min-width:0;display:flex;flex-direction:column}.hgreet .info b{font-size:20px;line-height:1.2}.hgreet small{font-size:13px}
 .hav{width:48px;height:48px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;flex:none}
 .hstreak{display:flex;align-items:center;gap:5px;background:var(--sf);border-radius:999px;padding:8px 12px;font-weight:700;font-size:14px;flex:none}.hstreak svg{width:16px;height:16px;color:var(--ac)}
@@ -598,17 +607,7 @@ function homeTopHTML(C){
   <b class="hc-t">${line}</b><p>${sub}</p>
   <div class="hc-row"><span class="faces">${(ch.members||[]).slice(0,4).map(avatar).join('')}${(ch.members||[]).length>4?`<span class="av more">+${(ch.members||[]).length-4}</span>`:''}</span>
   <button class="hc-btn" data-a="ck-open" data-id="${esc(ch.id)}">Check-in</button><button class="hc-lnk" data-a="ch-open" data-id="${esc(ch.id)}">Ranking ›</button></div></div>`}
- // plano de hoje
- let plan;const t=S.active?null:todayPlan();
- if(S.active){const a=S.active,dn=a.ex.reduce((x,e)=>x+e.sets.filter(s=>s.done).length,0),tot=a.ex.reduce((x,e)=>x+e.sets.length,0);
-  plan=`<span class="hc-pill">Em andamento</span><b class="hc-t">${esc(a.name||'Treino')}</b><p>${dn} de ${tot} séries feitas</p><button class="hc-go" data-a="go" data-v="live">${I.lift}Voltar ao treino</button>`}
- else if(t&&t.rest){plan=`<span class="hc-pill">Descanso</span><b class="hc-t">Hoje é dia de recuperar</b><p>Recuperar também faz crescer. Se quiser, um treino leve ou cardio.</p><button class="hc-go" data-a="start-empty">${I.lift}Treinar mesmo assim</button>`}
- else if(t&&t.r){const r=t.r,ns=r.ex.reduce((x,e)=>x+(num(e.sets)||3),0),min=Math.round((ns*2.6+5)/5)*5;
-  plan=`<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="hc-pill">${esc(r.name)}</span><span class="hc-pill2">~${min} min</span>${t.done?'<span class="hc-pill2">✓ feito hoje</span>':''}</div>
-  <b class="hc-t">${esc(r.ex.slice(0,3).map(e=>exById(e.id).m).filter((m,i,A)=>A.indexOf(m)===i).map((m,i)=>i?m.toLowerCase():m).join(' e '))||esc(r.name)}</b>
-  <p>${r.ex.slice(0,3).map(e=>esc(exById(e.id).n.replace(/\s*\(.*?\)/,''))).join(' · ')}${r.ex.length>3?` · +${r.ex.length-3}`:''}</p>
-  <button class="hc-go" data-a="rt-start" data-id="${esc(r.id)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>${t.done?'Treinar de novo':'Começar treino'}</button>`}
- else plan=`<span class="hc-pill">Treino livre</span><b class="hc-t">Bora treinar?</b><p>Monte uma rotina para o app preparar seu treino do dia.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="hc-go" data-a="start-empty">Começar treino</button><button class="hc-go alt" data-a="gd-rt">Montar rotina</button></div>`;
+ const plan=planInner();
  // água e calorias de hoje
  const d=S.d[tk]||{},tt=dayTot(d),cup=num(P.cup)||250,L1=x=>(x/1000).toFixed(1).replace('.',',');
  return`<div class="hgreet"><span class="hav">${esc(ini)}</span><div class="info"><small>${esc(dateTx)}</small><b>${nm?`Bora, ${esc(nm.split(/\s+/)[0])}!`:'Bora treinar!'}</b></div>
@@ -622,6 +621,19 @@ function homeTopHTML(C){
   <div class="hc wat-c"><div class="hc-h"><span>Água</span>${I.drop}</div><b class="hc-n">${L1(tt.water)} <small>/ ${L1(num(P.water)||3000)} L</small></b><span class="hbar"><i style="width:${Math.min(100,tt.water/(num(P.water)||3000)*100)}%"></i></span><button class="hc-go" data-a="hd-water">+ ${mlTx(cup)}</button></div>
   <div class="hc kc-c"><div class="hc-h"><span>Calorias</span>${I.food}</div><b class="hc-n">${fmt(tt.k)} <small>/ ${fmt(P.kcal)}</small></b><span class="hbar"><i style="width:${Math.min(100,tt.k/P.kcal*100)}%"></i></span><button class="hc-go" data-a="go" data-v="dieta">Registrar</button></div>
  </div>`;
+}
+function planInner(){
+ let plan;const t=S.active?null:todayPlan();
+ if(S.active){const a=S.active,dn=a.ex.reduce((x,e)=>x+e.sets.filter(s=>s.done).length,0),tot=a.ex.reduce((x,e)=>x+e.sets.length,0);
+  plan=`<span class="hc-pill">Em andamento</span><b class="hc-t">${esc(a.name||'Treino')}</b><p>${dn} de ${tot} séries feitas</p><button class="hc-go" data-a="go" data-v="live">${I.lift}Voltar ao treino</button>`}
+ else if(t&&t.rest){plan=`<span class="hc-pill">Descanso</span><b class="hc-t">Hoje é dia de recuperar</b><p>Recuperar também faz crescer. Se quiser, um treino leve ou cardio.</p><button class="hc-go" data-a="start-empty">${I.lift}Treinar mesmo assim</button>`}
+ else if(t&&t.r){const r=t.r,ns=r.ex.reduce((x,e)=>x+(num(e.sets)||3),0),min=Math.round((ns*2.6+5)/5)*5;
+  plan=`<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="hc-pill">${esc(r.name)}</span><span class="hc-pill2">~${min} min</span>${t.done?'<span class="hc-pill2">✓ feito hoje</span>':''}</div>
+  <b class="hc-t">${esc(r.ex.slice(0,3).map(e=>exById(e.id).m).filter((m,i,A)=>A.indexOf(m)===i).map((m,i)=>i?m.toLowerCase():m).join(' e '))||esc(r.name)}</b>
+  <p>${r.ex.slice(0,3).map(e=>esc(exById(e.id).n.replace(/\s*\(.*?\)/,''))).join(' · ')}${r.ex.length>3?` · +${r.ex.length-3}`:''}</p>
+  <button class="hc-go" data-a="rt-start" data-id="${esc(r.id)}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>${t.done?'Treinar de novo':'Começar treino'}</button>`}
+ else plan=`<span class="hc-pill">Treino livre</span><b class="hc-t">Bora treinar?</b><p>Monte uma rotina para o app preparar seu treino do dia.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="hc-go" data-a="start-empty">Começar treino</button><button class="hc-go alt" data-a="gd-rt">Montar rotina</button></div>`;
+ return plan;
 }
 const hdActions={
  'hd-day':b=>{S.day=b.dataset.k;S.view='dieta';render();window.scrollTo(0,0)},
@@ -655,27 +667,38 @@ function treinoHTML(){
  const seg=`<div class="seg">${[['rot','Rotinas'],['hist','Histórico'],['prog','Progresso']].map(([k,n])=>`<button data-a="tsub" data-v="${k}" aria-pressed="${t===k}">${n}</button>`).join('')}</div>`;
  if(t==='hist')return seg+histHTML();
  if(t==='prog')return seg+progHTML();
- const R=S.prof.routines;
- const rcard=(r,tpl)=>`<div class="card rt"><div class="info"><h3>${esc(r.name)}</h3><p>${r.ex.map(e=>esc(exById(tpl?e:e.id).n)).join(' · ')}</p></div>
-  ${tpl?`<button class="ib" data-a="tpl-copy" data-id="${r.id}" aria-label="Copiar para minhas rotinas">${I.plus}</button>`:`<button class="ib" data-a="rt-edit" data-id="${r.id}" aria-label="Editar rotina"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>`}
-  <button class="btn pri sm" data-a="rt-start" data-id="${r.id}">Iniciar</button></div>`;
+ const R=S.prof.routines,PAL=['sky','mint','peach','sun','lil'];
+ const mus=ids=>ids.map(id=>exById(id).m).filter((m,i,A)=>m&&A.indexOf(m)===i).slice(0,3).map((m,i)=>i?m.toLowerCase():m).join(', ');
+ const rcard=(r,k)=>{const ids=r.ex.map(e=>e.id),ns=r.ex.reduce((x,e)=>x+(num(e.sets)||3),0),min=Math.round((ns*2.6+5)/5)*5;
+  return`<div class="rtc ${PAL[k%PAL.length]}"><div class="rtc-top"><span class="hc-pill">${r.ex.length} exercício${r.ex.length===1?'':'s'}</span><span class="hc-pill2">~${min} min</span>
+  <button class="rtc-ed" data-a="rt-edit" data-id="${r.id}" aria-label="Editar ${esc(r.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
+  <b class="hc-t">${esc(r.name)}</b><p>${esc(mus(ids))}</p><small class="rtc-ex">${r.ex.map(e=>esc(exById(e.id).n.replace(/\s*\(.*?\)/,''))).join(' · ')}</small>
+  <button class="hc-go" data-a="rt-start" data-id="${r.id}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Iniciar</button></div>`};
+ const tcard=r=>`<div class="card rt"><div class="info"><h3>${esc(r.name)}</h3><p>${r.ex.map(e=>esc(exById(e).n)).join(' · ')}</p></div>
+  <button class="btn ghost sm" data-a="tpl-copy" data-id="${r.id}" aria-label="Copiar ${esc(r.name)} para minhas rotinas">${I.plus}Copiar</button></div>`;
  return seg+`
- ${S.active?`<button class="btn pri wide" data-a="go" data-v="live">Voltar ao treino em andamento</button>`:`<button class="btn pri wide" data-a="start-empty">${I.plus}Começar treino vazio</button>`}
- <div class="row"><button class="btn blue" data-a="go" data-v="gerar">${I.lift}Montar treino</button><button class="btn ghost" data-a="plc-open">${PLATE_I}Anilhas</button></div>
- <h2>Minhas rotinas</h2>
- ${R.length?R.map(r=>rcard(r)).join(''):`<div class="card empty">Nenhuma rotina ainda. Crie a sua ou copie um modelo abaixo.</div>`}
+ <div class="hc plan-c">${planInner()}</div>
+ <div class="qtiles">
+  <button class="qt peach" data-a="${S.active?'go':'start-empty'}" data-v="live">${I.plus}<span>${S.active?'Voltar ao treino':'Treino vazio'}</span></button>
+  <button class="qt sky" data-a="go" data-v="gerar">${I.lift}<span>Montar com o app</span></button>
+  <button class="qt mint" data-a="plc-open">${PLATE_I}<span>Anilhas</span></button>
+ </div>
+ <div class="hsec"><h2>Minhas rotinas</h2><small>${R.length||''}</small></div>
+ ${R.length?R.map((r,k)=>rcard(r,k)).join(''):`<div class="card empty">Nenhuma rotina ainda. Crie a sua ou copie um modelo abaixo.</div>`}
  <button class="btn ghost wide" data-a="rt-new">${I.plus}Nova rotina</button>
  ${schedHTML()}
  <h2>Modelos prontos</h2>
- ${TPL.map(r=>rcard(r,1)).join('')}`;
+ ${TPL.map(tcard).join('')}`;
 }
 function histHTML(){
  const ws=wList().reverse();
  if(!ws.length)return`<div class="card empty" style="margin-top:16px">Seus treinos finalizados aparecem aqui.</div>`;
- return ws.map(w=>{const d=new Date(w.start),open=S.openW===w.id;return`<div class="card">
-  <button data-a="w-toggle" data-id="${w.id}" style="all:unset;display:block;width:100%;cursor:pointer">
-  <div class="wh"><h3>${esc(w.name)}</h3><small>${dateLbl(dkey(d))} ${pad(d.getHours())}:${pad(d.getMinutes())}</small></div>
-  <div class="stats"><span><b>${dur(w.end-w.start)}</b></span><span><b>${fmt(w.vol)}</b> kg</span><span><b>${w.ex.filter(e=>!isCardio(e.id)).reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0)}</b> séries</span>${w.cmin?`<span><b>${fmt(w.cmin)}</b> min cardio</span>`:''}${w.prs?`<span class="pr">${w.prs} PR</span>`:''}<span>+${w.xp} XP</span></div></button>
+ const MES3=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];let lastM='';
+ return ws.map(w=>{const d=new Date(w.start),open=S.openW===w.id,mk=MESES[d.getMonth()]+' '+d.getFullYear(),hd=mk!==lastM?`<h2 class="hmon">${cap(mk)}</h2>`:'';lastM=mk;return`${hd}<div class="card hw">
+  <button data-a="w-toggle" data-id="${w.id}" aria-expanded="${open}" style="all:unset;display:flex;gap:14px;align-items:flex-start;width:100%;cursor:pointer">
+  <span class="hwd${w.prs?' pr':''}"><b>${d.getDate()}</b><small>${MES3[d.getMonth()]}</small></span><span style="flex:1;min-width:0">
+  <div class="wh"><h3>${esc(w.name)}</h3><small>${WD3[(d.getDay()+6)%7]} ${pad(d.getHours())}:${pad(d.getMinutes())}</small></div>
+  <div class="stats"><span><b>${dur(w.end-w.start)}</b></span><span><b>${fmt(w.vol)}</b> kg</span><span><b>${w.ex.filter(e=>!isCardio(e.id)).reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0)}</b> séries</span>${w.cmin?`<span><b>${fmt(w.cmin)}</b> min cardio</span>`:''}${w.prs?`<span class="pr">${w.prs} PR</span>`:''}<span>+${w.xp} XP</span></div></span></button>
   ${open?`<div class="det">${w.ex.map(e=>`<div><span>${esc(exById(e.id).n)}</span><span class="mute">${e.sets.filter(s=>s.done).map(s=>setTxt(e.id,s)).join(', ')||'—'}</span></div>`).join('')}
   <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-a="w-repeat" data-id="${w.id}">Repetir treino</button><button class="btn ghost sm" data-a="w-del" data-id="${w.id}">${delArm===w.id?'Toque de novo para apagar':'Apagar'}</button></div></div>`:''}
  </div>`}).join('');
@@ -2817,7 +2840,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=41;
+const APP_V=42;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
