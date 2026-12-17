@@ -17,6 +17,16 @@ service cloud.firestore {
       allow write: if admin();
     }
 
+    // Respostas da pesquisa: cada pessoa grava só a sua; só o admin lê todas.
+    match /survey/{sid}/ans/{uid} {
+      allow read: if admin() || (signed() && uid == me());
+      allow create, update: if signed() && uid == me()
+        && request.resource.data.keys().hasOnly(['o', 't', 'ts', 'v'])
+        && request.resource.data.get('o', -1) is int
+        && request.resource.data.get('t', '') is string && request.resource.data.get('t', '').size() <= 500;
+      allow delete: if admin();
+    }
+
     // Erros do app, sem dados pessoais: qualquer logado registra; só o administrador lê e apaga.
     match /errors/{e} {
       allow create: if signed()

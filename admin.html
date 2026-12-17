@@ -46,6 +46,8 @@ th button{all:unset;cursor:pointer}th button:hover{color:var(--ink)}
 label{font-weight:600;font-size:13px}
 .note{color:var(--mute);font-size:13px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600}
+.svr{display:grid;grid-template-columns:minmax(90px,30%) 1fr auto;gap:10px;align-items:center;margin:8px 0}.svr .bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.svr .bar i{display:block;height:100%;background:var(--ac);border-radius:6px}.svr b small{color:var(--mute);font-weight:500}
+.svc{border-top:1px solid var(--line);padding:8px 0}.svc p{margin:4px 0 0;white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -107,6 +109,7 @@ async function load(){
   try{const a=await getDocs(collection(fs,'challenges',c.id,'act'));for(const d of a.docs){const x=d.data();if(x.t==='like')st.like++;else if(x.t==='cm')st.cm++;st.last=Math.max(st.last,x.ts||0)}}catch(e){}
   S.stats[c.id]=st}));
  try{const n=await getDoc(doc(fs,'config','notice'));S.notice=n.exists()?n.data():null}catch(e){S.notice=null}
+ await loadSurvey();
  try{const r=await getDocs(query(collection(fs,'errors'),orderBy('ts','desc'),limit(500)));S.errs=r.docs.map(d=>({id:d.id,...d.data()}))}catch(e){console.error(e);S.errs=[]}
  $('#nav').hidden=false;render();
 }
@@ -180,6 +183,32 @@ function nudgeHTML(){
 }
 
 /* ---------- aviso no app ---------- */
+/* ---------- pesquisa ---------- */
+async function loadSurvey(){
+ try{const v=await getDoc(doc(fs,'config','survey'));S.sv=v.exists()?v.data():null;
+  S.svAns=S.sv&&S.sv.id?(await getDocs(collection(fs,'survey',S.sv.id,'ans'))).docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0)):[]}
+ catch(e){console.error(e);S.sv=S.sv||null;S.svAns=S.svAns||[];S.svErr=e&&e.code}
+}
+function pesquisaHTML(){
+ const v=S.sv,A=S.svAns||[],o=v&&Array.isArray(v.opts)?v.opts:[],nU=S.users.length;
+ const when=ts=>{const d=new Date(ts);return`${dShort(dkey(d))} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+ const cnt=o.map((_,i)=>A.filter(a=>a.o===i).length),mx=Math.max(1,...cnt),com=A.filter(a=>(a.t||'').trim());
+ const cur=v?`<div class="card"><b>${v.active?'Pesquisa no ar':'Pesquisa encerrada'}</b><span class="pill ${v.active?'on':''}" style="margin-left:8px">${A.length} de ${nU} responderam</span>
+  <h3 style="margin:10px 0">${esc(v.q)}</h3>
+  ${o.length?o.map((x,i)=>`<div class="svr"><span>${esc(x)}</span><div class="bar"><i style="width:${cnt[i]/mx*100}%"></i></div><b>${cnt[i]} <small>${A.length?Math.round(cnt[i]/A.length*100):0}%</small></b></div>`).join(''):''}
+  <h3 style="margin:16px 0 6px">${o.length?'Comentários':'Respostas'} (${com.length})</h3>
+  ${com.length?com.map(a=>`<div class="svc"><small>${esc(uName(a.uid))} · ${when(a.ts||0)}${a.o>=0&&o[a.o]?` · <b>${esc(o[a.o])}</b>`:''}</small><p>${esc(a.t)}</p></div>`).join(''):'<p class="mute">Nenhum ainda.</p>'}
+  <div class="row" style="margin-top:12px"><button class="btn sm" data-a="sv-copy">Copiar respostas</button><button class="btn sm" data-a="sv-reload">Atualizar</button>
+  ${v.active?`<button class="btn sm danger ${S.arm==='sv-end'?'armed':''}" data-a="sv-end">${S.arm==='sv-end'?'Confirmar: encerrar':'Encerrar pesquisa'}</button>`:''}</div></div>`
+  :`<div class="card"><p class="mute" style="margin:0">Nenhuma pesquisa ainda.</p>${S.svErr==='permission-denied'?'<p class="note">Sem permissão para ler as respostas: confira as regras do Firebase (bloco "survey").</p>':''}</div>`;
+ return`<h2>Pesquisa</h2><div class="grid2"><div class="card">
+ <p class="note" style="margin-top:0">Aparece como um cartão no Início do app até a pessoa responder. Publicar uma pesquisa nova substitui a anterior (as respostas antigas continuam guardadas).</p>
+ <label for="sv-q">Pergunta</label><input class="f" id="sv-q" maxlength="140" placeholder="Ex.: O que mais te atrapalha no app?" value="${esc(S.svDraft?S.svDraft.q:'')}">
+ <label for="sv-o">Opções de resposta (uma por linha, opcional)</label><textarea class="f" id="sv-o" rows="5" maxlength="400" placeholder="Deixe em branco para resposta livre.&#10;Ex.:&#10;Registrar o treino&#10;Registrar a dieta&#10;Os desafios&#10;Nada, está ótimo">${esc(S.svDraft?S.svDraft.o:'')}</textarea>
+ <p class="note">Com opções, a pessoa escolhe uma e pode comentar. Sem opções, ela escreve.</p>
+ <button class="btn pri" data-a="sv-pub">Publicar pesquisa</button></div>
+ <div>${cur}</div></div>`;
+}
 function avisoHTML(){
  const n=S.notice,on=n&&(!n.until||n.until>=dkey());
  return`<h2>Aviso no app</h2><div class="grid2"><div class="card">
@@ -235,8 +264,8 @@ function modHTML(){
 }
 function render(){
  const ne=(S.errs||[]).filter(e=>daysAgo(e.ts)<7).length;
- $('#nav').innerHTML=[['geral','Visão geral'],['pessoas','Pessoas'],['desafios','Desafios'],['aviso','Aviso no app'],['erros','Erros'+(ne?` (${ne})`:'')]].map(([k,n])=>`<button data-a="tab" data-v="${k}" aria-pressed="${S.tab===k&&!S.mod}">${n}</button>`).join('')+`<button data-a="reload" title="Recarregar dados">↻</button>`;
- $('#main').innerHTML=S.mod?modHTML():S.tab==='pessoas'?pessoasHTML():S.tab==='desafios'?desafiosHTML():S.tab==='aviso'?avisoHTML():S.tab==='erros'?errosHTML():geralHTML();
+ $('#nav').innerHTML=[['geral','Visão geral'],['pessoas','Pessoas'],['desafios','Desafios'],['aviso','Aviso no app'],['pesquisa','Pesquisa'],['erros','Erros'+(ne?` (${ne})`:'')]].map(([k,n])=>`<button data-a="tab" data-v="${k}" aria-pressed="${S.tab===k&&!S.mod}">${n}</button>`).join('')+`<button data-a="reload" title="Recarregar dados">↻</button>`;
+ $('#main').innerHTML=S.mod?modHTML():S.tab==='pessoas'?pessoasHTML():S.tab==='desafios'?desafiosHTML():S.tab==='aviso'?avisoHTML():S.tab==='pesquisa'?pesquisaHTML():S.tab==='erros'?errosHTML():geralHTML();
 }
 /* ---------- ações ---------- */
 const arm=k=>{if(S.arm!==k){S.arm=k;render();return false}S.arm=null;return true};
@@ -261,13 +290,23 @@ const A={
   S.draft={title,text,until};if(!title||!text){toast('Escreva o título e a mensagem.');return}
   const n={id:'n'+Date.now().toString(36),title,text,until,ts:Date.now()};
   try{await setDoc(doc(fs,'config','notice'),n);S.notice=n;S.draft=null;toast('Aviso publicado.')}catch(e){console.error(e);toast('Não foi possível publicar ('+(e&&e.code||'erro')+'). Confira as regras do Firebase.')}render()},
+ 'sv-pub':async()=>{const q=$('#sv-q').value.trim().slice(0,140),opts=$('#sv-o').value.split('\n').map(x=>x.trim().slice(0,40)).filter(Boolean).slice(0,8);
+  if(!q){toast('Escreva a pergunta.');return}if(opts.length===1){toast('Coloque pelo menos 2 opções, ou nenhuma para resposta livre.');return}
+  const v={id:'s'+Date.now(),q,opts,ts:Date.now(),active:true};
+  try{await setDoc(doc(fs,'config','survey'),v);S.sv=v;S.svAns=[];S.svDraft=null;toast('Pesquisa publicada. Aparece no Início do app.')}catch(e){console.error(e);toast('Não foi possível publicar ('+(e&&e.code||'erro')+').')}render()},
+ 'sv-end':async()=>{if(!arm('sv-end'))return;try{await updateDoc(doc(fs,'config','survey'),{active:false});S.sv.active=false;toast('Pesquisa encerrada. As respostas continuam aqui.')}catch(e){toast('Não foi possível ('+(e&&e.code||'erro')+').')}render()},
+ 'sv-reload':async()=>{await loadSurvey();render();toast('Atualizado.')},
+ 'sv-copy':async()=>{const v=S.sv,o=v.opts||[],A=S.svAns||[];let t=`Pesquisa: ${v.q}\n${A.length} respostas\n`;
+  if(o.length)t+='\n'+o.map((x,i)=>`${x}: ${A.filter(a=>a.o===i).length}`).join('\n')+'\n';
+  t+='\n'+A.filter(a=>(a.t||'').trim()).map(a=>`- ${uName(a.uid)}${a.o>=0&&o[a.o]?` (${o[a.o]})`:''}: ${a.t}`).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('Respostas copiadas.')}catch(e){prompt('Copie:',t)}},
  'nt-del':async()=>{if(!arm('nt-del'))return;try{await deleteDoc(doc(fs,'config','notice'));S.notice=null;toast('Aviso tirado do ar.')}catch(e){toast('Não foi possível.')}render()},
  'err-open':b=>{const g=errGroups()[+b.dataset.i];S.errOpen=S.errOpen===g.k?null:g.k;render()},
  'err-del':async b=>{const i=+b.dataset.i;if(!arm('err-'+i))return;const g=errGroups()[i];
   try{for(const e of g.items)await deleteDoc(doc(fs,'errors',e.id));const ids=new Set(g.items.map(e=>e.id));S.errs=S.errs.filter(e=>!ids.has(e.id));toast('Registros apagados.')}catch(e){toast('Não foi possível apagar.')}render()},
  google:()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(()=>toast('Não foi possível entrar.')),
  out:()=>signOut(auth),
- tab:b=>{if(S.tab==='aviso'&&$('#nt-t'))S.draft={title:$('#nt-t').value,text:$('#nt-x').value,until:$('#nt-u').value};S.tab=b.dataset.v;S.mod=null;S.arm=null;render();scrollTo(0,0)},
+ tab:b=>{if(S.tab==='aviso'&&$('#nt-t'))S.draft={title:$('#nt-t').value,text:$('#nt-x').value,until:$('#nt-u').value};if(S.tab==='pesquisa'&&$('#sv-q'))S.svDraft={q:$('#sv-q').value,o:$('#sv-o').value};S.tab=b.dataset.v;S.mod=null;S.arm=null;render();scrollTo(0,0)},
  reload:()=>load(),
  sort:b=>{S.sort=b.dataset.v;render()},
  mod:b=>{S.arm=null;loadMod(b.dataset.id);scrollTo(0,0)},

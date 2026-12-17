@@ -158,6 +158,9 @@ body.kb nav.bot{display:none!important}body.kb #rest{bottom:calc(8px + env(safe-
 #rest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(68px + env(safe-area-inset-bottom));z-index:40;width:min(688px,calc(100% - 24px));background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px #0005}
 #rest[hidden]{display:none}
 #rest.ring{background:var(--ac);color:#fff}
+#net{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));z-index:45;width:min(688px,calc(100% - 24px));border-radius:14px;padding:10px 14px;font:600 13px/1.35 Inter;box-shadow:0 6px 20px #0005}
+#net[hidden]{display:none}#net.off{background:#3a2a12;color:#ffd58a;border:1px solid #ffb80066}#net.sync{background:var(--sf2);color:var(--ink);border:1px solid var(--line)}#net.ok{background:var(--ok);color:#fff}
+.survey{border:1px solid var(--blue)}.svo{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}.svo .chip[aria-pressed="true"]{background:var(--blue);color:#fff;border-color:var(--blue)}
 .guide{border:1px solid var(--ac)}.gstep{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.gstep:first-of-type{border-top:0}.gstep .info{flex:1;min-width:0}.gstep .info div{font-weight:600}
 .gstep.ok .info div{color:var(--mute);text-decoration:line-through}.gck{width:24px;height:24px;flex:none;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center}.gstep.ok .gck{background:var(--ok);border-color:var(--ok);color:#fff}.gck svg{width:15px;height:15px}
 .gstep.nx .gck{border-color:var(--ac)}
@@ -300,6 +303,7 @@ input[type=range]{width:100%;accent-color:var(--ac);min-height:44px}
  <div class="logo"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><rect x="2" y="11" width="5" height="10" rx="1.5"/><rect x="7" y="8" width="5" height="16" rx="1.5"/><rect x="12" y="14.5" width="8" height="3"/><rect x="20" y="8" width="5" height="16" rx="1.5"/><rect x="25" y="11" width="5" height="10" rx="1.5"/></svg>FERRO</div>
  <button class="bell" id="bell" data-a="bell" aria-label="Avisos" hidden></button><div class="lvchip" id="lvchip"><span>Nível <b id="hd-lv">1</b></span><div class="xpm"><i id="hd-xp" style="width:0"></i></div></div>
 </header>
+<div id="net" hidden role="status" aria-live="polite"></div>
 <main id="main"><p class="empty">Carregando…</p></main>
 </div>
 <div id="rest" hidden><b id="rest-t">1:30</b><div class="bar"><i id="rest-f"></i></div><button data-a="rest-m" aria-label="Menos 15 segundos">−15</button><button data-a="rest-p" aria-label="Mais 15 segundos">+15</button><button data-a="rest-x">Pular</button></div>
@@ -311,7 +315,7 @@ input[type=range]{width:100%;accent-color:var(--ac);min-height:44px}
 import {FB_CONFIG} from './firebase-config.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,updateProfile,signOut,deleteUser,reauthenticateWithPopup,reauthenticateWithCredential,EmailAuthProvider} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,setDoc,deleteDoc,getDoc,getDocs,updateDoc,onSnapshot,query,where,orderBy,limit,arrayUnion,arrayRemove,documentId} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,setDoc,deleteDoc,getDoc,getDocs,updateDoc,onSnapshot,query,where,orderBy,limit,arrayUnion,arrayRemove,documentId,waitForPendingWrites} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -571,7 +575,7 @@ function homeHTML(C){
   <div class="kpi"><b class="flame">${C.wStreak}</b><span>${C.wStreak===1?'semana':'semanas'} seguidas na meta</span></div>
   <div class="kpi"><b>${C.dStreak}</b><span>${C.dStreak===1?'dia':'dias'} seguidos registrando</span></div>
  </div>
- ${guideHTML()}${mesCard()}${wkCard()}${todayCard()}${msUndoHTML()||mealSugHTML()}${waterNudgeHTML()}${forgotCard()}
+ ${surveyHTML()}${guideHTML()}${mesCard()}${wkCard()}${todayCard()}${msUndoHTML()||mealSugHTML()}${waterNudgeHTML()}${forgotCard()}
  <div class="row" style="margin-top:12px">
   ${S.active?`<button class="btn pri" data-a="go" data-v="live">${I.lift}Voltar ao treino em andamento</button>`:(()=>{const t=todayPlan();
    return t&&t.r&&!t.done?`<button class="btn pri" data-a="rt-start" data-id="${esc(t.r.id)}">${I.lift}Começar ${esc(t.r.name)}</button>`:`<button class="btn pri" data-a="start-empty">${I.lift}Começar treino</button>`})()}
@@ -2168,12 +2172,12 @@ function listen(){
   const w={},d={};let prof=null,act=null;
   snap.forEach(ds=>{const x=ds.data(),id=ds.id;if(id==='profile')prof=x;else if(id==='active')act=x;else if(id.startsWith('w-'))w[id]=x;else if(id.startsWith('d-'))d[id.slice(2)]=x});
   const sig=JSON.stringify([w,d,prof,act]);if(sig===lastSig&&loaded){return}
-  if(!snap.metadata.fromCache&&!loaded&&sig===lastSig){loaded=true;if(S.active&&S.view==='home'){S.view='live';render()}checkMigration(snap.empty);syncPublic();checkNotice();flushErr();settleTrophies();welcomeMaybe();if(pendingJoin&&$('#sheet').hidden)openJoin(pendingJoin);return}
+  if(!snap.metadata.fromCache&&!loaded&&sig===lastSig){loaded=true;if(S.active&&S.view==='home'){S.view='live';render()}checkMigration(snap.empty);syncPublic();checkNotice();flushErr();settleTrophies();welcomeMaybe();checkSurvey();if(pendingJoin&&$('#sheet').hidden)openJoin(pendingJoin);return}
   lastSig=sig;
   S.w=w;S.d=d;S.prof=Object.assign(defProf(),prof||{});
   if(!S.prof.name&&S.user.name)S.prof.name=S.user.name;
   if(act&&act.start&&!S.active&&Date.now()-finishedAt>20000){S.active=act;LS.set(actKey(),S.active)}
-  if(!snap.metadata.fromCache&&!loaded){loaded=true;if(S.active&&S.view==='home')S.view='live';checkMigration(snap.empty);syncPublic();checkNotice();flushErr();settleTrophies();welcomeMaybe();if(pendingJoin&&$('#sheet').hidden)openJoin(pendingJoin)}
+  if(!snap.metadata.fromCache&&!loaded){loaded=true;if(S.active&&S.view==='home')S.view='live';checkMigration(snap.empty);syncPublic();checkNotice();flushErr();settleTrophies();welcomeMaybe();checkSurvey();if(pendingJoin&&$('#sheet').hidden)openJoin(pendingJoin)}
   cacheLocal();
   if(S.view==='live'||typing()||!$('#sheet').hidden){drawHead(compute());return}
   render();
@@ -2352,6 +2356,50 @@ const delActions={'del-open':()=>openDelAcc(),'del-go':()=>deleteAccount()};
 let noticeTry=0;
 const noticeOk=n=>n&&n.id&&!(n.until&&n.until<dkey());
 // Confere o aviso ao abrir o app e sempre que ele volta para a tela (o app instalado fica aberto em segundo plano).
+/* ---------- Conexão: avisa quando está sem internet e quando terminou de enviar ---------- */
+let netT=null;
+function drawNet(st){const el=$('#net');if(!el)return;clearTimeout(netT);
+ if(!st){el.hidden=true;return}
+ el.className=st;el.hidden=false;
+ el.textContent=st==='off'?'📴 Sem internet. Pode continuar: tudo fica salvo no celular e sobe sozinho quando a conexão voltar.':st==='sync'?'🔄 Internet de volta. Enviando seus dados…':'✓ Tudo salvo na sua conta.';
+ if(st==='ok')netT=setTimeout(()=>{el.hidden=true},2500)}
+function netBack(){if(!fs){drawNet(null);return}drawNet('sync');
+ Promise.race([waitForPendingWrites(fs),new Promise(r=>setTimeout(()=>r('t'),20000))]).then(x=>{if(!navigator.onLine)return;if(x==='t')drawNet(null);else drawNet('ok')}).catch(()=>drawNet(null))}
+window.addEventListener('offline',()=>drawNet('off'));
+window.addEventListener('online',netBack);
+if(!navigator.onLine)setTimeout(()=>{if(!navigator.onLine)drawNet('off')},800);
+
+/* ---------- Pesquisa publicada pelo painel ---------- */
+let svTry=0;
+async function checkSurvey(){
+ if(!fs||!S.user||!loaded||Date.now()-svTry<3e4)return;svTry=Date.now();
+ try{const s=await getDoc(doc(fs,'config','survey'));const v=s.exists()?s.data():null;
+  if(!v||!v.active||!v.id||!v.q){if(S.survey){S.survey=null;render()}return}
+  if(LS.get('ferro.sv')===v.id){S.survey=null;return}
+  // já respondeu em outro aparelho?
+  try{const a=await getDoc(doc(fs,'survey',v.id,'ans',S.user.uid));if(a.exists()){LS.set('ferro.sv',v.id);S.survey=null;return}}catch(e){}
+  const was=S.survey&&S.survey.id;S.survey=v;if(was!==v.id&&S.view==='home'&&!typing())render()}catch(e){console.error(e)}
+}
+function surveyHTML(){
+ const v=S.survey;if(!v||S.svHide||S.active)return'';
+ const o=Array.isArray(v.opts)?v.opts.filter(Boolean).slice(0,8):[],sel=S.svSel??-1;
+ return`<div class="card survey"><div class="wh"><h3>🗳️ Pergunta rápida</h3><button class="lnk" data-a="sv-later">Agora não</button></div>
+ <p style="font-weight:600;margin:6px 0 10px">${esc(v.q)}</p>
+ ${o.length?`<div class="svo">${o.map((x,i)=>`<button class="chip" data-a="sv-o" data-i="${i}" aria-pressed="${sel===i}">${esc(x)}</button>`).join('')}</div>`:''}
+ <label class="l" for="sv-t">${o.length?'Quer explicar? (opcional)':'Sua resposta'}</label><textarea class="f" id="sv-t" rows="3" maxlength="500" placeholder="${o.length?'Conte um pouco mais…':'Escreva aqui…'}">${esc(S.svTxt||'')}</textarea>
+ <button class="btn pri wide" data-a="sv-send">Enviar resposta</button><p class="note" style="margin-bottom:0">Só o administrador do app vê as respostas.</p></div>`;
+}
+const svActions={
+ 'sv-o':b=>{const i=+b.dataset.i;S.svTxt=$('#sv-t')?$('#sv-t').value:'';S.svSel=S.svSel===i?-1:i;render()},
+ 'sv-later':()=>{S.svHide=true;render();toast('Tudo bem. A pergunta volta na próxima vez que abrir o app.')},
+ 'sv-send':()=>{const v=S.survey;if(!v)return;const t=($('#sv-t').value||'').trim().slice(0,500),o=Array.isArray(v.opts)&&v.opts.length?(S.svSel??-1):-1;
+  if(Array.isArray(v.opts)&&v.opts.length&&o<0&&!t){toast('Escolha uma opção ou escreva sua resposta.');return}
+  if(!(Array.isArray(v.opts)&&v.opts.length)&&!t){toast('Escreva sua resposta.');return}
+  setDoc(doc(fs,'survey',v.id,'ans',S.user.uid),{o,t,ts:Date.now(),v:APP_V}).catch(e=>{console.error(e);toast('Não foi possível enviar a resposta agora.')});
+  LS.set('ferro.sv',v.id);S.survey=null;S.svSel=null;S.svTxt='';render();toast('Valeu pela resposta! 🙌')}
+};
+document.addEventListener('input',ev=>{if(ev.target.id==='sv-t')S.svTxt=ev.target.value});
+
 async function checkNotice(){
  if(!fs||!S.user||!loaded||Date.now()-noticeTry<3e4)return;noticeTry=Date.now();
  try{const s=await getDoc(doc(fs,'config','notice'));const n=s.exists()?s.data():null;
@@ -2363,7 +2411,7 @@ async function checkNotice(){
 function showPendingNotice(){const n=S.notice;if(!n||S.view==='live'||!$('#sheet').hidden||pendingJoin||typing())return;showNotice(n)}
 function drawBell(){const b=$('#bell');if(!b)return;const n=S.user&&S.lastNotice;b.hidden=!n;if(!n)return;const un=LS.get('ferro.noticeSeen')!==n.id;
  b.innerHTML=I.bell+(un?'<i class="bdot"></i>':'');b.setAttribute('aria-label',un?'Aviso novo':'Último aviso')}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkNotice();setTimeout(showPendingNotice,500)}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkNotice();checkSurvey();setTimeout(showPendingNotice,500)}});
 setInterval(()=>{if(document.visibilityState==='visible')checkNotice()},5*6e4);
 function showNotice(n){
  LS.set('ferro.noticeSeen',n.id);S.notice=null;drawBell();
@@ -2642,7 +2690,7 @@ document.addEventListener('change',async ev=>{
 });
 const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>CODE_CH[b%CODE_CH.length]).join('');
-Object.assign(A,planActions,genActions,plcActions,corpoActions,cmActions,repActions,excActions,mesActions,shopActions,holdActions,qActions,wtActions,msActions,roActions,wkActions,gdActions,rkActions,tmActions,impActions,delActions,socActions);
+Object.assign(A,planActions,genActions,plcActions,corpoActions,cmActions,repActions,excActions,mesActions,shopActions,holdActions,qActions,wtActions,msActions,roActions,wkActions,gdActions,rkActions,svActions,tmActions,impActions,delActions,socActions);
 Object.assign(A,{
  'calc-apply':()=>calcApply(),
  google:()=>{signInWithPopup(auth,new GoogleAuthProvider()).catch(authMsg)},
@@ -2707,13 +2755,13 @@ Object.assign(A,{
    // (se as regras do banco ainda não aceitarem o lugar novo, a foto volta para dentro do check-in, como antes)
    if(k.photo){const img=k.photo;phCache.set(ref.id,img);setDoc(doc(fs,'challenges',cid,'photos',ref.id),{uid:S.user.uid,img}).catch(e=>{if(e&&e.code==='permission-denied')updateDoc(ref,{photo:img,ph:false}).catch(()=>{});else console.error(e)})}
    setDoc(ref,data).catch(e=>{console.error(e);toast('Um check-in não foi enviado. Confira sua conexão.')});actPost(cid,'ck-'+ref.id,{t:'ck',to:'',ck:ref.id,x:data.title})}
-  S.ck=null;closeSheet();toast('Check-in feito!');if(S.view==='ch'){S.chTab='feed';render()}},
+  S.ck=null;closeSheet();toast(navigator.onLine?'Check-in feito!':'Check-in salvo. Aparece para a galera quando a internet voltar.');if(S.view==='ch'){S.chTab='feed';render()}},
  'ck-like':b=>{const k=S.chk.find(x=>x.id===b.dataset.id);if(!k)return;const on=(k.likes||[]).includes(S.user.uid);updateDoc(doc(fs,'challenges',S.ch,'checkins',k.id),{likes:on?arrayRemove(S.user.uid):arrayUnion(S.user.uid)}).catch(()=>toast('Sem conexão para curtir agora.'));if(!on&&k.uid!==S.user.uid)actPost(S.ch,'lk-'+k.id+'-'+S.user.uid,{t:'like',to:k.uid,ck:k.id,x:String(k.title||'').slice(0,80)})},
  'ck-del':b=>{const id=b.dataset.id;if(delArm!==id){delArm=id;render();return}delArm=null;const k=S.chk.find(x=>x.id===id);deleteDoc(doc(fs,'challenges',S.ch,'checkins',id)).catch(()=>toast('Não foi possível apagar.'));if(k&&k.ph)deleteDoc(doc(fs,'challenges',S.ch,'photos',id)).catch(()=>{});actDel(S.ch,'ck-'+id)}
 });
 
 /* ---------- versão ---------- */
-const APP_V=39;
+const APP_V=40;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
