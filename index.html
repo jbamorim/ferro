@@ -257,6 +257,7 @@ svg.chart{width:100%;height:220px;display:block}
 body.qb .live{padding-bottom:150px}body.qb #rest{bottom:calc(196px + env(safe-area-inset-bottom))}body.kb .qbar{bottom:calc(8px + env(safe-area-inset-bottom))}body.kb.qb #rest{bottom:calc(136px + env(safe-area-inset-bottom))}
 .wbar{height:12px;border-radius:8px;background:var(--sf2);overflow:hidden;margin-top:10px}.wbar i{display:block;height:100%;background:var(--blue);border-radius:8px;transition:width .3s}
 .pkh{font:800 15px var(--hd);text-transform:uppercase;letter-spacing:.6px;color:var(--mute);margin:12px 0 4px}
+.phw{aspect-ratio:4/3;border-radius:14px;margin-top:10px;background:linear-gradient(90deg,var(--sf2),var(--line),var(--sf2));background-size:200% 100%;animation:phl 1.2s linear infinite}@keyframes phl{to{background-position:-200% 0}}
 .rk>div{display:flex;align-items:center;gap:10px;padding:10px 6px;border-top:1px solid var(--line)}.rk>div:first-child{border-top:0}
 .rk .info{flex:1}.rk .wh{margin-bottom:5px}.rk .wh b{white-space:nowrap}
 .rk .me{background:var(--acs);border-radius:12px}
@@ -531,6 +532,7 @@ function render(){
  if(S.view==='corpo'&&!S.photos&&!S.phLoading)loadPhotos();
  actMarkSeen();
  if(S.view==='mes'&&$('#mes-img'))drawMes();
+ if(S.view==='ch'&&S.chTab==='feed')watchPhotos();
 }
 
 /* ---------- Início ---------- */
@@ -554,7 +556,8 @@ function homeHTML(C){
  </div>
  ${mesCard()}${todayCard()}${forgotCard()}
  <div class="row" style="margin-top:12px">
-  ${S.active?`<button class="btn pri" data-a="go" data-v="live">${I.lift}Voltar ao treino em andamento</button>`:`<button class="btn pri" data-a="start-empty">${I.lift}Começar treino</button>`}
+  ${S.active?`<button class="btn pri" data-a="go" data-v="live">${I.lift}Voltar ao treino em andamento</button>`:(()=>{const t=todayPlan();
+   return t&&t.r&&!t.done?`<button class="btn pri" data-a="rt-start" data-id="${esc(t.r.id)}">${I.lift}Começar ${esc(t.r.name)}</button>`:`<button class="btn pri" data-a="start-empty">${I.lift}Começar treino</button>`})()}
   <button class="btn blue" data-a="go" data-v="dieta">${I.food}Registrar refeição</button>
  </div>
  ${S.chs.length?`<h2>Seus desafios</h2>${S.chs.filter(c=>c.end>=dkey()).slice(0,3).map(c=>`<div class="card rt"><div class="info"><h3>${esc(c.name)}</h3><p>${chStatus(c)} · ${(c.members||[]).length} participantes</p></div>${isActive(c)?`<button class="btn pri sm" data-a="ck-open" data-id="${esc(c.id)}">Check-in</button>`:''}<button class="btn sm" data-a="ch-open" data-id="${esc(c.id)}">Ver</button></div>`).join('')}`:''}
@@ -865,7 +868,7 @@ function finishWorkout(){
  const before=compute();
  const xp=100+Math.min(150,Math.round(v/100))+25*prList.length;
  const id='w-'+a.start;
- S.w[id]={name:a.name||'Treino',start:a.start,end:Date.now(),ex,vol:Math.round(v),prs:prList.length,xp};if(cmin)S.w[id].cmin=cmin;
+ S.w[id]={name:a.name||'Treino',start:a.start,end:Date.now(),ex,vol:Math.round(v),prs:prList.length,xp};if(cmin)S.w[id].cmin=cmin;if(a.rid)S.w[id].rid=a.rid;
  put(id,S.w[id]);
  S.active=null;hold=null;clearInterval(holdI);finishedAt=Date.now();LS.set(actKey(),null);clearTimeout(actT);put('active',null);stopRest();releaseAwake();
  const after=compute();
@@ -1565,6 +1568,13 @@ const SPREAD={1:[0],2:[0,3],3:[0,2,4],4:[0,1,3,4],5:[0,1,2,3,4],6:[0,1,2,3,4,5],
 function schedAuto(){const R=S.prof.routines;if(!R.length)return false;const n=Math.min(7,Math.max(1,num(S.prof.weekGoal)||3)),days=SPREAD[n],o={};
  for(let i=0;i<7;i++)o[i]='rest';days.forEach((d,j)=>o[d]=R[j%R.length].id);S.prof.sched=o;return true}
 function trainedOn(k){return wList().some(w=>dkey(new Date(w.start))===k)}
+// qual treino fazer hoje: o da agenda; sem agenda, o próximo da sequência das suas rotinas
+function todayPlan(){
+ const R=S.prof.routines||[];if(!R.length)return null;
+ if(hasSched()){const v=schedOf(wdIdx(new Date()));if(!v||v==='rest')return{rest:v==='rest'};const r=R.find(x=>x.id===v);return r&&!trainedOn(dkey())?{r}:r?{r,done:1}:null}
+ const ws=wList();for(let i=ws.length-1;i>=0;i--){const w=ws[i];const k=R.findIndex(r=>(w.rid&&r.id===w.rid)||r.name===w.name);if(k>=0){if(dkey(new Date(w.start))===dkey())return{r:R[k],done:1};return{r:R[(k+1)%R.length],next:1}}}
+ return{r:R[0],next:1};
+}
 function todayCard(){
  if(!hasSched()||S.active)return'';
  const now=new Date(),i=wdIdx(now),v=schedOf(i),done=trainedOn(dkey());
@@ -2097,7 +2107,7 @@ async function deleteAccount(){
   const chs=await getDocs(query(collection(fs,'challenges'),where('members','array-contains',uid)));
   for(const cd of chs.docs){const c=cd.data(),cid=cd.id,owner=c.owner===uid;
    const cks=await getDocs(collection(fs,'challenges',cid,'checkins'));
-   for(const k of cks.docs){const d=k.data();if(owner||d.uid===uid){await deleteDoc(k.ref);continue}
+   for(const k of cks.docs){const d=k.data();if(owner||d.uid===uid){if(d.ph)await deleteDoc(doc(fs,'challenges',cid,'photos',k.id)).catch(()=>{});await deleteDoc(k.ref);continue}
     if((d.likes||[]).includes(uid))await updateDoc(k.ref,{likes:arrayRemove(uid)});
     for(const x of (d.cm||[]).filter(x=>x&&x.u===uid))await updateDoc(k.ref,{cm:arrayRemove(x)})}
    const acts=await getDocs(owner?collection(fs,'challenges',cid,'act'):query(collection(fs,'challenges',cid,'act'),where('by','==',uid)));
@@ -2152,6 +2162,24 @@ function postPRs(list){
  for(const c of chs){const ref=doc(collection(fs,'challenges',c.id,'checkins'));setDoc(ref,data).catch(e=>console.error(e));actPost(c.id,'ck-'+ref.id,{t:'ck',to:'',ck:ref.id,x:('🏆 '+prTxt(top[0])).slice(0,80)})}
 }
 const isPR=k=>k&&k.kind==='pr';
+/* fotos dos check-ins: baixam só quando chegam perto da tela e ficam guardadas na memória */
+const phCache=new Map(),phLoading=new Set();let phObs=null;
+function loadPh(el){const id=el.dataset.ck,cid=S.ch;if(!id||!cid||phLoading.has(id))return;phLoading.add(id);
+ getDoc(doc(fs,'challenges',cid,'photos',id)).then(s=>{const img=s.exists()?s.data().img:'';
+  if(typeof img==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)){phCache.set(id,img);for(const x of document.querySelectorAll(`.phw[data-ck="${CSS.escape(id)}"]`)){const i=new Image();i.src=img;i.alt='Foto do check-in';i.decoding='async';x.replaceWith(i)}}
+  else for(const x of document.querySelectorAll(`.phw[data-ck="${CSS.escape(id)}"]`))x.remove()})
+ .catch(e=>{console.error(e)}).finally(()=>phLoading.delete(id))}
+function watchPhotos(){const els=document.querySelectorAll('.phw[data-ck]');if(!els.length)return;
+ if(!('IntersectionObserver' in window)){els.forEach(loadPh);return}
+ if(!phObs)phObs=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){phObs.unobserve(e.target);loadPh(e.target)}},{rootMargin:'600px 0px'});
+ els.forEach(el=>phObs.observe(el))}
+// fotos antigas guardadas dentro do check-in: quem é o autor move para o lugar novo (uma vez, em segundo plano)
+const phMoved=new Set();
+async function migrateMyPhotos(cid,list){
+ if(!fs||!S.user)return;
+ for(const k of list){if(k.uid!==S.user.uid||!k.photo||k.ph||phMoved.has(k.id))continue;phMoved.add(k.id);
+  try{await setDoc(doc(fs,'challenges',cid,'photos',k.id),{uid:k.uid,img:k.photo});await updateDoc(doc(fs,'challenges',cid,'checkins',k.id),{photo:'',ph:1});phCache.set(k.id,k.photo)}catch(e){if(e&&e.code==='permission-denied')return;console.error(e)}}
+}
 function podiumHTML(c,R){
  const t=teamsOf(c);if(t){const TR=teamRank(c,R);if(!TR[0]||!TR[0].pts)return'<p style="margin-top:10px;font-weight:700">Desafio encerrado sem pontos.</p>';
   const win=TR.filter(x=>x.pts===TR[0].pts);return`<p style="font:800 24px/1.1 var(--hd);margin-top:10px">🏆 ${win.map(x=>esc(tName(t,x.i))).join(' e ')} venc${win.length>1?'eram':'eu'}!</p>`}
@@ -2232,6 +2260,7 @@ function amigoHTML(C){
  ${shared.length?`<h2>Desafios juntos</h2>${shared.map(c=>`<button class="card chc" data-a="ch-open" data-id="${esc(c.id)}"><div class="wh"><h3>${esc(c.name)}</h3><span class="pill ${isActive(c)?'on':''}"><i></i>${chStatus(c)}</span></div></button>`).join('')}`:''}`;
 }
 const socActions={
+ 'feed-more':()=>{S.feedN=(S.feedN||30)+30;render()},
  'bell':()=>{const n=S.lastNotice;if(n)showNotice(n);else toast('Nenhum aviso por enquanto.')},
  'soc-tab':b=>{LS.set('ferro.socTab',b.dataset.v);if(b.dataset.v==='amigos')refreshUsers(friendIds());render()},
  'fr-open':b=>{S.fid=b.dataset.id;S.view='amigo';if(S.fid===S.user.uid)syncPublic();else refreshUsers([S.fid]);render();window.scrollTo(0,0)}
@@ -2282,10 +2311,10 @@ const tmActions={
 };
 
 function openChallenge(cid){
- S.ch=cid;S.view='ch';S.chTab='rank';S.chk=[];S.chkWait=true;
+ S.ch=cid;S.view='ch';S.chTab='rank';S.chk=[];S.chkWait=true;S.feedN=30;
  if(unsubChk)unsubChk();
  unsubChk=onSnapshot(query(collection(fs,'challenges',cid,'checkins'),orderBy('ts','desc'),limit(400)),snap=>{
-  S.chk=snap.docs.map(x=>({id:x.id,...x.data()}));S.chkWait=false;loadUsers(S.chk.map(k=>k.uid));
+  S.chk=snap.docs.map(x=>({id:x.id,...x.data()}));S.chkWait=false;loadUsers(S.chk.map(k=>k.uid));setTimeout(()=>migrateMyPhotos(cid,S.chk),3000);
   if(S.view==='ch'&&S.ch===cid&&!typing()&&$('#sheet').hidden)render();
  },e=>{console.error(e);toast('Não foi possível carregar o desafio.')});
  render();window.scrollTo(0,0);
@@ -2308,16 +2337,18 @@ function chHTML(){
  let body;
  if(S.chkWait&&!S.chk.length){body=`<div class="card empty">Carregando o desafio…</div>`}
  else if(S.chTab==='feed'){
-  body=S.chk.length?S.chk.map(k=>{const liked=(k.likes||[]).includes(me),mine=k.uid===me,d=new Date(k.ts||0),ph=typeof k.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(k.photo)?k.photo:'';
+  const shown=S.chk.slice(0,S.feedN||30);
+  body=S.chk.length?shown.map(k=>{const liked=(k.likes||[]).includes(me),mine=k.uid===me,d=new Date(k.ts||0),ph=typeof k.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(k.photo)?k.photo:'';
    return`<div class="card post" id="ck-${esc(k.id)}"><div class="ph"><button class="avb" data-a="fr-open" data-id="${esc(k.uid)}" aria-label="Ver perfil de ${esc(uName(k.uid))}">${avatar(k.uid)}</button><div class="info"><b>${esc(uName(k.uid))}</b><small>${dateLbl(k.date||dkey(d))} · ${pad(d.getHours())}:${pad(d.getMinutes())}</small></div>
    ${mine||c.owner===me?`<button class="xs" data-a="ck-del" data-id="${esc(k.id)}" aria-label="Apagar check-in">${delArm===k.id?'<b style="color:var(--ac);font-size:13px">Apagar?</b>':I.x}</button>`:''}</div>
    ${isPR(k)&&Array.isArray(k.prs)?`<div class="prpost"><b>🏆 ${k.prs.length>1?'Bateu '+k.prs.length+' recordes':'Bateu um recorde'}!</b>${k.prs.map(p=>`<div class="prl"><span>${esc(p.n)}</span><b>${nTxt(num(p.kg))} kg × ${num(p.r)}</b>${num(p.up)>0?`<small>+${nTxt(num(p.up))} kg no 1RM est.</small>`:''}</div>`).join('')}</div>`:`
    <h3 style="margin-top:10px">${esc(k.title)}</h3><div class="stats">${num(k.dur)?`<span><b>${fmt(num(k.dur))}</b> min</span>`:''}${num(k.vol)?`<span><b>${fmt(num(k.vol))}</b> kg</span>`:''}</div>
-   ${ph?`<img src="${ph}" alt="Foto do check-in de ${esc(uName(k.uid))}" loading="lazy">`:''}${k.note?`<p class="cap">${esc(k.note)}</p>`:''}`}
+   ${ph?`<img src="${ph}" alt="Foto do check-in de ${esc(uName(k.uid))}" loading="lazy" decoding="async">`:k.ph?(phCache.get(k.id)?`<img src="${phCache.get(k.id)}" alt="Foto do check-in de ${esc(uName(k.uid))}" decoding="async">`:`<div class="phw" data-ck="${esc(k.id)}" role="img" aria-label="Carregando foto"></div>`):''}${k.note?`<p class="cap">${esc(k.note)}</p>`:''}`}
    <div class="row" style="gap:8px"><button class="like ${liked?'on':''}" data-a="ck-like" data-id="${esc(k.id)}" aria-pressed="${liked}">${I.flame}${(k.likes||[]).length||''}</button>
    <button class="like" data-a="cm-open" data-id="${esc(k.id)}" aria-expanded="${S.cmOpen===k.id}">${I.chat}${cms(k).length||''}<span class="sr">comentários</span></button></div>
    ${cmHTML(k,c,me)}</div>`}).join('')
    :`<div class="card empty">Ninguém fez check-in ainda. Seja o primeiro!</div>`;
+  if(S.chk.length>shown.length)body+=`<button class="btn ghost wide" data-a="feed-more">Ver mais check-ins (${S.chk.length-shown.length})</button>`;
  }else{
   body=`${teamsHTML(c,R,SC,me)}<div class="card rk">${R.map((r,i)=>`<div class="${r.uid===me?'me':''}"><b class="pos ${i<3&&r.pts?'p'+(i+1):''}">${i+1}</b><button class="avb" data-a="fr-open" data-id="${esc(r.uid)}" aria-label="Ver perfil de ${esc(uName(r.uid))}">${avatar(r.uid)}</button><div class="info"><div class="wh"><span>${tDot(c,r.uid)}${esc(uName(r.uid))}${S.users[r.uid]&&S.users[r.uid].lv?` <small>Nv ${num(S.users[r.uid].lv)}</small>`:''}</span><b>${fmt(r.pts)} <small>${r.pts===1?SC[2]:SC[1]}</small></b></div><div class="bar"><i style="width:${r.pts/top*100}%"></i></div></div></div>`).join('')}</div>`;
  }
@@ -2434,21 +2465,26 @@ Object.assign(A,{
   else navigator.clipboard.writeText(txt).then(()=>toast('Convite copiado. Cole no WhatsApp!'),()=>toast('Código do desafio: '+c.code));
  },
  'ch-leave':()=>{if(delArm!=='leave'){delArm='leave';render();return}delArm=null;const id=S.ch;updateDoc(doc(fs,'challenges',id),{members:arrayRemove(S.user.uid)}).catch(()=>toast('Não foi possível sair agora.'));S.chs=S.chs.filter(x=>x.id!==id);S.ch=null;render()},
- 'ch-del':()=>{if(delArm!=='ch'){delArm='ch';render();return}delArm=null;const id=S.ch;for(const k of S.chk)deleteDoc(doc(fs,'challenges',id,'checkins',k.id)).catch(()=>{});for(const a of (S.act||{})[id]||[])actDel(id,a.id);deleteDoc(doc(fs,'challenges',id)).catch(()=>toast('Não foi possível excluir agora.'));S.chs=S.chs.filter(x=>x.id!==id);S.ch=null;render()},
+ 'ch-del':()=>{if(delArm!=='ch'){delArm='ch';render();return}delArm=null;const id=S.ch;for(const k of S.chk){deleteDoc(doc(fs,'challenges',id,'checkins',k.id)).catch(()=>{});if(k.ph)deleteDoc(doc(fs,'challenges',id,'photos',k.id)).catch(()=>{})}for(const a of (S.act||{})[id]||[])actDel(id,a.id);deleteDoc(doc(fs,'challenges',id)).catch(()=>toast('Não foi possível excluir agora.'));S.chs=S.chs.filter(x=>x.id!==id);S.ch=null;render()},
  'ck-open':b=>openCheckin({cid:b.dataset.id,title:'Treino de '+DOW[new Date().getDay()]}),
  'ck-from-w':b=>{const w=S.w[b.dataset.id];if(w)openCheckin({title:w.name,dur:Math.max(1,Math.round((w.end-w.start)/60000)),vol:w.vol})},
  'ck-sel':b=>{const k=S.ck,id=b.dataset.id,i=k.sel.indexOf(id);if(i>=0)k.sel.splice(i,1);else k.sel.push(id);k.title=$('#ck-t').value;k.dur=$('#ck-d').value;const n=$('#ck-n').value;drawCk();$('#ck-n').value=n},
  'ck-post':()=>{
   const k=S.ck;if(!k.sel.length){toast('Escolha pelo menos um desafio.');return}
-  const data={uid:S.user.uid,date:today(),ts:Date.now(),title:($('#ck-t').value.trim()||'Treino').slice(0,60),dur:Math.max(0,Math.round(num($('#ck-d').value))),vol:Math.round(num(k.vol)),note:$('#ck-n').value.trim().slice(0,200),photo:k.photo||'',likes:[]};
-  for(const cid of k.sel){const ref=doc(collection(fs,'challenges',cid,'checkins'));setDoc(ref,data).catch(e=>{console.error(e);toast('Um check-in não foi enviado. Confira sua conexão.')});actPost(cid,'ck-'+ref.id,{t:'ck',to:'',ck:ref.id,x:data.title})}
+  const data={uid:S.user.uid,date:today(),ts:Date.now(),title:($('#ck-t').value.trim()||'Treino').slice(0,60),dur:Math.max(0,Math.round(num($('#ck-d').value))),vol:Math.round(num(k.vol)),note:$('#ck-n').value.trim().slice(0,200),photo:'',likes:[]};
+  if(k.photo)data.ph=1;
+  for(const cid of k.sel){const ref=doc(collection(fs,'challenges',cid,'checkins'));
+   // a foto fica num documento separado: o ranking e o feed carregam rápido e cada foto só baixa quando aparece na tela
+   // (se as regras do banco ainda não aceitarem o lugar novo, a foto volta para dentro do check-in, como antes)
+   if(k.photo){const img=k.photo;phCache.set(ref.id,img);setDoc(doc(fs,'challenges',cid,'photos',ref.id),{uid:S.user.uid,img}).catch(e=>{if(e&&e.code==='permission-denied')updateDoc(ref,{photo:img,ph:false}).catch(()=>{});else console.error(e)})}
+   setDoc(ref,data).catch(e=>{console.error(e);toast('Um check-in não foi enviado. Confira sua conexão.')});actPost(cid,'ck-'+ref.id,{t:'ck',to:'',ck:ref.id,x:data.title})}
   S.ck=null;closeSheet();toast('Check-in feito!');if(S.view==='ch'){S.chTab='feed';render()}},
  'ck-like':b=>{const k=S.chk.find(x=>x.id===b.dataset.id);if(!k)return;const on=(k.likes||[]).includes(S.user.uid);updateDoc(doc(fs,'challenges',S.ch,'checkins',k.id),{likes:on?arrayRemove(S.user.uid):arrayUnion(S.user.uid)}).catch(()=>toast('Sem conexão para curtir agora.'));if(!on&&k.uid!==S.user.uid)actPost(S.ch,'lk-'+k.id+'-'+S.user.uid,{t:'like',to:k.uid,ck:k.id,x:String(k.title||'').slice(0,80)})},
- 'ck-del':b=>{const id=b.dataset.id;if(delArm!==id){delArm=id;render();return}delArm=null;deleteDoc(doc(fs,'challenges',S.ch,'checkins',id)).catch(()=>toast('Não foi possível apagar.'));actDel(S.ch,'ck-'+id)}
+ 'ck-del':b=>{const id=b.dataset.id;if(delArm!==id){delArm=id;render();return}delArm=null;const k=S.chk.find(x=>x.id===id);deleteDoc(doc(fs,'challenges',S.ch,'checkins',id)).catch(()=>toast('Não foi possível apagar.'));if(k&&k.ph)deleteDoc(doc(fs,'challenges',S.ch,'photos',id)).catch(()=>{});actDel(S.ch,'ck-'+id)}
 });
 
 /* ---------- versão ---------- */
-const APP_V=35;
+const APP_V=36;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 

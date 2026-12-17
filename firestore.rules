@@ -106,6 +106,16 @@ service cloud.firestore {
           && request.resource.data.get('x', '') is string && request.resource.data.get('x', '').size() <= 80;
         allow delete: if admin() || (signed() && (resource.data.by == me() || cha().owner == me()));
       }
+
+      // Fotos dos check-ins, separadas para o desafio carregar rápido (o id é o mesmo do check-in).
+      match /photos/{pid} {
+        function chp() { return get(/databases/$(database)/documents/challenges/$(cid)).data; }
+        allow read: if admin() || (signed() && me() in chp().members);
+        allow create, update: if admin() || (signed() && me() in chp().members
+          && request.resource.data.uid == me()
+          && request.resource.data.img is string && request.resource.data.img.size() < 600000);
+        allow delete: if admin() || (signed() && (resource.data.uid == me() || chp().owner == me()));
+      }
     }
   }
 }

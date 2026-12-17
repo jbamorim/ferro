@@ -218,7 +218,9 @@ function desafiosHTML(){
  ${S.chs.map(c=>{const st=S.stats[c.id]||{};return`<tr><td><b>${esc(c.name)}</b><br><small class="mute">código ${esc(c.code||'')}${c.teams&&c.teams.n?` · ${c.teams.n} times`:''}</small></td><td>${esc(uName(c.owner))}</td><td>${(c.members||[]).length}</td>
   <td>${dShort(c.start)} a ${dShort(c.end)}<br><span class="pill ${isActive(c)?'on':''}">${chStatus(c)}</span></td><td>${nf(st.ck)}</td><td>${nf(st.like)}</td><td>${nf(st.cm)}</td><td>${st.last?agoTxt(daysAgo(st.last)):'—'}</td>
   <td style="white-space:nowrap"><button class="btn sm" data-a="mod" data-id="${esc(c.id)}">Moderar</button> <button class="btn sm danger ${S.arm==='ch-'+c.id?'armed':''}" data-a="ch-del" data-id="${esc(c.id)}">${S.arm==='ch-'+c.id?'Confirmar exclusão':'Excluir'}</button></td></tr>`}).join('')}
- </table></div><p class="note">Excluir apaga o desafio, os check-ins e as novidades para todos os participantes. Não tem volta.</p>`;
+ </table></div><p class="note">Excluir apaga o desafio, os check-ins e as novidades para todos os participantes. Não tem volta.</p>
+ <h2>Desempenho</h2><div class="card"><p style="margin-top:0">Check-ins antigos guardam a foto dentro deles e deixam o desafio lento para carregar. Este botão move essas fotos para o lugar novo, em todos os desafios. Pode usar mais de uma vez; não apaga nenhuma foto.</p>
+ <button class="btn pri" data-a="mig-ph" ${S.migBusy?'disabled':''}>${S.migBusy?esc(S.migBusy):'Mover fotos antigas'}</button></div>`;
 }
 const okPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p);
 function modHTML(){
@@ -239,9 +241,20 @@ function render(){
 /* ---------- ações ---------- */
 const arm=k=>{if(S.arm!==k){S.arm=k;render();return false}S.arm=null;return true};
 async function loadMod(id){S.mod={id,cks:null};render();
- try{const s=await getDocs(query(collection(fs,'challenges',id,'checkins'),orderBy('ts','desc'),limit(60)));S.mod.cks=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){console.error(e);toast('Não foi possível carregar.');S.mod.cks=[]}render()}
+ try{const s=await getDocs(query(collection(fs,'challenges',id,'checkins'),orderBy('ts','desc'),limit(60)));S.mod.cks=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){console.error(e);toast('Não foi possível carregar.');S.mod.cks=[]}render()
+  for(const k of S.mod.cks)if(k.ph&&!k.photo){try{const p=await getDoc(doc(fs,'challenges',id,'photos',k.id));if(p.exists()){k.photo=p.data().img;render()}}catch(e){}}}
 async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){prompt('Copie a mensagem:',t)}}
+async function migrateAll(){
+ let moved=0,seen=0;
+ try{for(const c of S.chs){S.migBusy=`${c.name}…`;render();
+  const s=await getDocs(collection(fs,'challenges',c.id,'checkins'));
+  for(const d of s.docs){const k=d.data();seen++;if(!k.photo||k.ph)continue;
+   await setDoc(doc(fs,'challenges',c.id,'photos',d.id),{uid:k.uid,img:k.photo});await updateDoc(d.ref,{photo:'',ph:1});moved++}}
+  toast(moved?`${moved} foto${moved>1?'s':''} movida${moved>1?'s':''}. Os desafios vão carregar mais rápido.`:'Nenhuma foto antiga para mover.')}
+ catch(e){console.error(e);toast('Parou no meio ('+(e&&e.code||'erro')+'). Tente de novo para continuar.')}
+ S.migBusy=null;render()}
 const A={
+ 'mig-ph':()=>{if(!S.migBusy)migrateAll()},
  nudge:b=>{const u=S.users.find(x=>x.id===b.dataset.id);if(!u)return;copy(nudgeMsg(u,daysAgo(u.soc.last.ts)),`Mensagem para ${first(u.name)} copiada.`)},
  'nudge-all':()=>{const L=nudgeList();copy(`Saudade de vocês na academia! 😅\n${L.map(({u,d})=>`• ${first(u.name)}: ${d} dias sem treinar`).join('\n')}\nBora voltar essa semana? Quem treinar primeiro posta o check-in! 💪`,'Recado para o grupo copiado.')},
  'nt-pub':async()=>{const title=$('#nt-t').value.trim().slice(0,60),text=$('#nt-x').value.trim().slice(0,600),until=$('#nt-u').value||'';
@@ -259,12 +272,12 @@ const A={
  sort:b=>{S.sort=b.dataset.v;render()},
  mod:b=>{S.arm=null;loadMod(b.dataset.id);scrollTo(0,0)},
  'ch-del':async b=>{const id=b.dataset.id;if(!arm('ch-'+id))return;b.disabled=true;b.textContent='Excluindo…';
-  try{for(const sub of ['checkins','act']){const s=await getDocs(collection(fs,'challenges',id,sub));for(const d of s.docs)await deleteDoc(d.ref)}
+  try{for(const sub of ['photos','checkins','act']){const s=await getDocs(collection(fs,'challenges',id,sub));for(const d of s.docs)await deleteDoc(d.ref)}
    await deleteDoc(doc(fs,'challenges',id));S.chs=S.chs.filter(c=>c.id!==id);delete S.stats[id];toast('Desafio excluído.')}catch(e){console.error(e);toast('Não foi possível excluir tudo. Tente de novo.')}render()},
  'ck-del':async b=>{const id=b.dataset.id,cid=S.mod.id;if(!arm('ck-'+id))return;
-  try{await deleteDoc(doc(fs,'challenges',cid,'checkins',id));await deleteDoc(doc(fs,'challenges',cid,'act','ck-'+id)).catch(()=>{});S.mod.cks=S.mod.cks.filter(k=>k.id!==id);if(S.stats[cid])S.stats[cid].ck--;toast('Check-in apagado.')}catch(e){console.error(e);toast('Não foi possível apagar.')}render()},
+  try{await deleteDoc(doc(fs,'challenges',cid,'photos',id)).catch(()=>{});await deleteDoc(doc(fs,'challenges',cid,'checkins',id));await deleteDoc(doc(fs,'challenges',cid,'act','ck-'+id)).catch(()=>{});S.mod.cks=S.mod.cks.filter(k=>k.id!==id);if(S.stats[cid])S.stats[cid].ck--;toast('Check-in apagado.')}catch(e){console.error(e);toast('Não foi possível apagar.')}render()},
  'ph-del':async b=>{const id=b.dataset.id,cid=S.mod.id;if(!arm('ph-'+id))return;
-  try{await updateDoc(doc(fs,'challenges',cid,'checkins',id),{photo:''});S.mod.cks.find(k=>k.id===id).photo='';toast('Foto removida.')}catch(e){console.error(e);toast('Não foi possível remover.')}render()},
+  try{await deleteDoc(doc(fs,'challenges',cid,'photos',id)).catch(()=>{});await updateDoc(doc(fs,'challenges',cid,'checkins',id),{photo:'',ph:false});S.mod.cks.find(k=>k.id===id).photo='';toast('Foto removida.')}catch(e){console.error(e);toast('Não foi possível remover.')}render()},
  'cm-del':async b=>{const id=b.dataset.id,ck=b.dataset.ck,cid=S.mod.id;if(!arm('cm-'+id))return;const k=S.mod.cks.find(x=>x.id===ck),x=(k.cm||[]).find(y=>y.id===id);
   try{await updateDoc(doc(fs,'challenges',cid,'checkins',ck),{cm:arrayRemove(x)});await deleteDoc(doc(fs,'challenges',cid,'act','cm-'+id)).catch(()=>{});k.cm=k.cm.filter(y=>y.id!==id);toast('Comentário apagado.')}catch(e){console.error(e);toast('Não foi possível apagar.')}render()}
 };
