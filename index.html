@@ -123,6 +123,9 @@ label.l{display:block;font-size:14px;font-weight:600;margin:12px 0 4px;color:var
 .pr{display:inline-block;background:var(--acs);color:var(--ac);font-weight:700;font-size:12.5px;border-radius:7px;padding:1px 7px}
 .det{margin-top:10px;font-size:14px;border-top:1px solid var(--line);padding-top:8px}
 .det div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.ckw-b{display:block;width:100%;margin-top:10px;min-height:44px;border:0;border-radius:14px;background:var(--sf2);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.det.ckw div{display:block;padding:6px 0;border-bottom:1px solid var(--line)}.det.ckw div:last-child{border:0}.det.ckw span{display:block}.det.ckw span:first-child{font-weight:600}
+.ckwk{margin-top:14px}
 /* live */
 .live .lhead{position:sticky;top:61px;z-index:10;background:var(--bg);padding:12px 0 10px;border-bottom:1px solid var(--line)}
 #lv-name{font:800 26px/1.1 var(--hd);border:0;background:none;width:100%;padding:4px 0}
@@ -2250,6 +2253,7 @@ function cmSend(id){
 }
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='cm-t'){ev.preventDefault();cmSend(ev.target.dataset.id)}});
 const cmActions={
+ 'ckw':b=>{S.ckwOpen=S.ckwOpen===b.dataset.id?null:b.dataset.id;render()},
  'cm-open':b=>{const id=b.dataset.id;S.cmOpen=S.cmOpen===id&&b.classList.contains('like')?null:id;render();if(S.cmOpen){const i=$('#cm-t');if(i)i.focus()}},
  'cm-send':b=>cmSend(b.dataset.id),
  'cm-del':b=>{const k=S.chk.find(x=>x.id===b.dataset.id),x=k&&cms(k).find(y=>y.id===b.dataset.c);if(!x)return;
@@ -2499,6 +2503,7 @@ document.addEventListener('change',ev=>{
  else if(t.id==='pf-snd'){S.prof.restSound=t.checked;saveProf()}
  else if(t.id==='pf-prp'){S.prof.prPostOff=!t.checked;saveProf()}
  else if(t.id==='pf-aw'){S.prof.awakeOff=!t.checked;saveProf();if(!t.checked)releaseAwake();else keepAwake()}
+ else if(t.id==='ck-wk'){if(S.ck)S.ck.wk=t.checked}
  else if(t.id==='pf-soc'){S.prof.socOff=!t.checked;saveProf();toast(t.checked?'Seus amigos veem sua atividade.':'Sua atividade ficou escondida.')}
  else if(t.id==='prog-ex'){S.prog=t.value;render()}
  else if(t.dataset.p){const k=t.dataset.p;S.prof[k]=k==='name'?t.value.trim():Math.max(k==='weekGoal'?1:0,Math.min(k==='weekGoal'?7:1e5,num(t.value)));saveProf();if(k!=='name')render()}
@@ -3026,6 +3031,7 @@ function chHTML(){
    ${isPR(k)&&Array.isArray(k.prs)?`<div class="prpost"><b>🏆 ${k.prs.length>1?'Bateu '+k.prs.length+' recordes':'Bateu um recorde'}!</b>${k.prs.map(p=>`<div class="prl"><span>${esc(p.n)}</span><b>${nTxt(num(p.kg))} kg × ${num(p.r)}</b>${num(p.up)>0?`<small>+${nTxt(num(p.up))} kg no 1RM est.</small>`:''}</div>`).join('')}</div>`:`
    <h3 style="margin-top:10px">${esc(k.title)}</h3><div class="stats">${num(k.dur)?`<span><b>${fmt(num(k.dur))}</b> min</span>`:''}${num(k.vol)?`<span><b>${fmt(num(k.vol))}</b> kg</span>`:''}</div>
    ${ph?`<img src="${ph}" alt="Foto do check-in de ${esc(uName(k.uid))}" loading="lazy" decoding="async">`:k.ph?(phCache.get(k.id)?`<img src="${phCache.get(k.id)}" alt="Foto do check-in de ${esc(uName(k.uid))}" decoding="async">`:`<div class="phw" data-ck="${esc(k.id)}" role="img" aria-label="Carregando foto"></div>`):''}${k.note?`<p class="cap">${esc(k.note)}</p>`:''}`}
+   ${Array.isArray(k.wk)&&k.wk.length?`<button class="ckw-b" data-a="ckw" data-id="${esc(k.id)}" aria-expanded="${S.ckwOpen===k.id}">${S.ckwOpen===k.id?'Esconder treino':`Ver treino · ${k.wk.length} exercício${k.wk.length>1?'s':''} · ${k.wk.reduce((a,x)=>a+(num(x.k)||0),0)} séries`}</button>${S.ckwOpen===k.id?`<div class="det ckw">${k.wk.map(x=>`<div><span>${esc(String(x.n||''))}</span><span class="mute">${esc(String(x.s||''))}</span></div>`).join('')}</div>`:''}`:''}
    <div class="row" style="gap:8px"><button class="like ${liked?'on':''}" data-a="ck-like" data-id="${esc(k.id)}" aria-pressed="${liked}">${I.flame}${(k.likes||[]).length||''}</button>
    <button class="like" data-a="cm-open" data-id="${esc(k.id)}" aria-expanded="${S.cmOpen===k.id}">${I.chat}${cms(k).length||''}<span class="sr">comentários</span></button></div>
    ${cmHTML(k,c,me)}</div>`}).join('')
@@ -3069,10 +3075,15 @@ function openJoin(code){
  // veio pelo link do convite: já entra direto
  if(code&&String(code).length===6)setTimeout(()=>A['ch-join'](),50);
 }
+// resumo do treino para o check-in: só séries feitas, até 20 exercícios
+function ckWk(w){
+ if(!w||!Array.isArray(w.ex))return[];
+ return w.ex.map(e=>{const d=(e.sets||[]).filter(x=>x.done);return d.length?{n:exById(e.id).n.slice(0,50),s:d.slice(0,15).map(x=>setTxt(e.id,x)).join(', ').slice(0,300),k:d.length}:null}).filter(Boolean).slice(0,20);
+}
 function openCheckin(pre){
  const act=S.chs.filter(isActive);
  if(!act.length){toast('Você não está em nenhum desafio em andamento.');return}
- S.ck={title:pre.title||'Treino',dur:pre.dur||'',vol:pre.vol||0,photo:null,sel:pre.cid?[pre.cid]:act.map(c=>c.id)};
+ S.ck={title:pre.title||'Treino',dur:pre.dur||'',vol:pre.vol||0,photo:null,sel:pre.cid?[pre.cid]:act.map(c=>c.id),wid:pre.wid||null,wk:LS.get('ferro.ckwk')!==false};
  drawCk();
 }
 function drawCk(){
@@ -3082,6 +3093,7 @@ function drawCk(){
  <div class="grid2"><div><label class="l" for="ck-d">Duração (min)</label><input class="f" id="ck-d" inputmode="numeric" value="${esc(k.dur)}"></div><div><label class="l" for="ck-f">Foto (opcional)</label><input class="f" id="ck-f" type="file" accept="image/*" style="padding:10px 8px"></div></div>
  <div id="ck-prev">${k.photo?`<img src="${k.photo}" alt="Prévia da foto" class="ckimg">`:''}</div>
  <label class="l" for="ck-n">Legenda (opcional)</label><input class="f" id="ck-n" maxlength="200" placeholder="Ex.: perna destruída">
+ ${k.wid&&ckWk(S.w[k.wid]).length?`<div class="ckwk"><label class="sw"><span><b>Mostrar o treino</b><small>Exercícios, cargas e séries ficam visíveis para quem está no desafio.</small></span><input type="checkbox" id="ck-wk" ${k.wk?'checked':''} role="switch"><i aria-hidden="true"></i></label></div>`:''}
  <h3 style="margin-top:16px">Postar em</h3>
  ${act.map(c=>`<button class="pick" data-a="ck-sel" data-id="${esc(c.id)}" aria-pressed="${k.sel.includes(c.id)}"><span class="ck">${k.sel.includes(c.id)?I.check:''}</span><span class="info"><div>${esc(c.name)}</div><small>${chStatus(c)}</small></span></button>`).join('')}
  <button class="btn pri wide" data-a="ck-post">Postar check-in</button>`);
@@ -3156,12 +3168,13 @@ Object.assign(A,{
  'ch-leave':()=>{if(delArm!=='leave'){delArm='leave';render();return}delArm=null;const id=S.ch;updateDoc(doc(fs,'challenges',id),{members:arrayRemove(S.user.uid)}).catch(()=>toast('Não foi possível sair agora.'));S.chs=S.chs.filter(x=>x.id!==id);S.ch=null;render()},
  'ch-del':()=>{if(delArm!=='ch'){delArm='ch';render();return}delArm=null;const id=S.ch;for(const k of S.chk){deleteDoc(doc(fs,'challenges',id,'checkins',k.id)).catch(()=>{});if(k.ph)deleteDoc(doc(fs,'challenges',id,'photos',k.id)).catch(()=>{})}for(const a of (S.act||{})[id]||[])actDel(id,a.id);deleteDoc(doc(fs,'challenges',id)).catch(()=>toast('Não foi possível excluir agora.'));S.chs=S.chs.filter(x=>x.id!==id);S.ch=null;render()},
  'ck-open':b=>openCheckin({cid:b.dataset.id,title:'Treino de '+DOW[new Date().getDay()]}),
- 'ck-from-w':b=>{const w=S.w[b.dataset.id];if(w)openCheckin({title:w.name,dur:Math.max(1,Math.round((w.end-w.start)/60000)),vol:w.vol})},
+ 'ck-from-w':b=>{const w=S.w[b.dataset.id];if(w)openCheckin({title:w.name,dur:Math.max(1,Math.round((w.end-w.start)/60000)),vol:w.vol,wid:b.dataset.id})},
  'ck-sel':b=>{const k=S.ck,id=b.dataset.id,i=k.sel.indexOf(id);if(i>=0)k.sel.splice(i,1);else k.sel.push(id);k.title=$('#ck-t').value;k.dur=$('#ck-d').value;const n=$('#ck-n').value;drawCk();$('#ck-n').value=n},
  'ck-post':()=>{
   const k=S.ck;if(!k.sel.length){toast('Escolha pelo menos um desafio.');return}
   const data={uid:S.user.uid,date:today(),ts:Date.now(),title:($('#ck-t').value.trim()||'Treino').slice(0,60),dur:Math.max(0,Math.round(num($('#ck-d').value))),vol:Math.round(num(k.vol)),note:$('#ck-n').value.trim().slice(0,200),photo:'',likes:[]};
   if(k.photo)data.ph=1;
+  const wkOn=$('#ck-wk');if(wkOn){LS.set('ferro.ckwk',wkOn.checked);if(wkOn.checked){const wk=ckWk(S.w[k.wid]);if(wk.length)data.wk=wk}}
   for(const cid of k.sel){const ref=doc(collection(fs,'challenges',cid,'checkins'));
    // a foto fica num documento separado: o ranking e o feed carregam rápido e cada foto só baixa quando aparece na tela
    // (se as regras do banco ainda não aceitarem o lugar novo, a foto volta para dentro do check-in, como antes)
@@ -3173,7 +3186,7 @@ Object.assign(A,{
 });
 
 /* ---------- versão ---------- */
-const APP_V=49;
+const APP_V=50;
 function showUpdate(){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>Nova versão do Ferro disponível.</span><button class="btn sm pri" data-a="app-reload">Atualizar</button>';document.body.appendChild(d)}
 A['app-reload']=()=>location.reload();
 
